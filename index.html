@@ -1072,11 +1072,6 @@
         }
 
         function setSyncBadge(text, colorClass = 'text-emerald-600', iconClass = 'fa-cloud', headerPillClass = 'bg-emerald-100 text-emerald-700 border-emerald-200') {
-            const el = document.getElementById('sync-status');
-            if (el) {
-                el.className = `inline-flex items-center gap-1.5 font-medium ${colorClass}`;
-                el.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${text}`;
-            }
             const headerBadge = document.getElementById('header-sync-badge');
             if (headerBadge) {
                 headerBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold border shadow-sm hover:opacity-90 transition whitespace-nowrap ${headerPillClass}`;
@@ -1423,9 +1418,7 @@
             openBuyModal();
             if (buyPrice) document.getElementById('buy-price').value = buyPrice;
             if (shares) document.getElementById('buy-shares').value = shares;
-            for (const r of document.getElementsByName('buy-account')) {
-                r.checked = (r.value === account);
-            }
+            setRadioValue('buy-account', account);
         }
 
         function saveData() {
@@ -1623,9 +1616,7 @@
                     document.getElementById('div-symbol').value = name;
                     if (document.getElementById('div-code')) document.getElementById('div-code').value = code;
                     document.getElementById('div-shares').value = item.shares;
-                    for (const r of document.getElementsByName('div-account')) {
-                        r.checked = (r.value === item.account);
-                    }
+                    setRadioValue('div-account', item.account);
                 }
             }
             updateDividendPreview();
@@ -2022,9 +2013,7 @@
             if (document.getElementById('edit-hold-code')) document.getElementById('edit-hold-code').value = code;
             document.getElementById('edit-hold-price').value = item.avgPrice;
             document.getElementById('edit-hold-shares').value = item.shares;
-            for (const r of document.getElementsByName('edit-hold-account')) {
-                r.checked = (r.value === item.account);
-            }
+            setRadioValue('edit-hold-account', item.account);
             openModal('edit-holding-modal');
         }
 
@@ -2062,9 +2051,7 @@
             document.getElementById('edit-hist-buy-price').value = item.buyPrice;
             document.getElementById('edit-hist-sell-price').value = item.sellPrice;
             document.getElementById('edit-hist-shares').value = item.shares;
-            for (const r of document.getElementsByName('edit-hist-account')) {
-                r.checked = (r.value === item.account);
-            }
+            setRadioValue('edit-hist-account', item.account);
             openModal('edit-history-modal');
         }
 
@@ -2109,9 +2096,7 @@
             if (document.getElementById('edit-div-code')) document.getElementById('edit-div-code').value = code;
             document.getElementById('edit-div-shares').value = item.shares || '';
             document.getElementById('edit-div-gross').value = item.grossAmount;
-            for (const r of document.getElementsByName('edit-div-account')) {
-                r.checked = (r.value === item.account);
-            }
+            setRadioValue('edit-div-account', item.account);
             openModal('edit-dividend-modal');
         }
 
@@ -2225,6 +2210,12 @@
             const m = s.match(/^(.+?)\s*[\(（\/]\s*([0-9A-Za-z.-]+)\s*[\)）]?$/);
             if (m) return { name: m[1].trim(), code: m[2].trim() };
             return { name: s, code: '' };
+        }
+
+        function setRadioValue(name, value) {
+            for (const r of document.getElementsByName(name)) {
+                r.checked = (r.value === value);
+            }
         }
 
         function calculateProfitAndNet(buyPrice, sellPrice, shares, accountType) {

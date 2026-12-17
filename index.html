@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>株式ポートフォリオ＆損益管理アプリ</title>
+    <!-- Tailwind CSSの読み込み -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome アイコン -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* 数字の等幅表示（桁揃え用） */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2 min-w-0">
+                <div class="bg-emerald-500 text-slate-900 p-2 rounded-lg font-bold shrink-0">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">StockLog <span class="hidden sm:inline text-xs font-normal text-slate-400 ml-1">株式管理＆逆算ツール</span></h1>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- おうち在庫管理風：同期状態バッジ -->
+                <button type="button" onclick="openSettingsModal()" id="header-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200 shadow-sm hover:opacity-90 transition whitespace-nowrap">
+                    <i class="fa-solid fa-cloud"></i>
+                    <span id="header-sync-text">準備中</span>
+                </button>
+                <!-- 設定（歯車）ボタン -->
+                <button type="button" onclick="openSettingsModal()" title="設定・同期管理" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition shrink-0">
+                    <i class="fa-solid fa-gear text-sm"></i>
+                </button>
+                <!-- 買い付け登録ボタン -->
+                <button onclick="openBuyModal()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs sm:text-sm px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg shadow transition flex items-center gap-1 whitespace-nowrap">
+                    <i class="fa-solid fa-plus"></i> <span class="hidden xs:inline">買い付け</span><span class="hidden sm:inline">登録</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
+
+        <!-- サマリーカード（資産・損益状況：スマホでも2列×2段でコンパクト表示） -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div class="bg-white p-3.5 sm:p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="text-[11px] sm:text-xs font-medium text-slate-500 flex items-center justify-between gap-1">
+                    <span class="truncate">現在の保有評価額</span>
+                    <i class="fa-solid fa-wallet text-slate-400 shrink-0"></i>
+                </div>
+                <div id="summary-holding-total" class="text-lg sm:text-2xl font-bold text-slate-800 mt-1 tabular-nums truncate">¥0</div>
+                <div id="summary-holding-count" class="text-[11px] sm:text-xs text-slate-500 mt-0.5">0銘柄 保有中</div>
+            </div>
+
+            <div class="bg-white p-3.5 sm:p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="text-[11px] sm:text-xs font-medium text-slate-500 flex items-center justify-between gap-1">
+                    <span class="truncate">売却手取り(税引後)</span>
+                    <i class="fa-solid fa-sack-dollar text-slate-400 shrink-0"></i>
+                </div>
+                <div id="summary-net-profit" class="text-lg sm:text-2xl font-bold text-slate-800 mt-1 tabular-nums truncate">¥0</div>
+                <div id="summary-gross-profit" class="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">税引前: ¥0</div>
+            </div>
+
+            <div class="bg-white p-3.5 sm:p-5 rounded-xl shadow-sm border border-slate-200">
+                <div class="text-[11px] sm:text-xs font-medium text-indigo-700 flex items-center justify-between gap-1">
+                    <span class="truncate">配当手取り(税引後)</span>
+                    <i class="fa-solid fa-coins text-indigo-500 shrink-0"></i>
+                </div>
+                <div id="summary-dividend-net" class="text-lg sm:text-2xl font-bold text-indigo-600 mt-1 tabular-nums truncate">¥0</div>
+                <div id="summary-dividend-gross" class="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">税引前: ¥0</div>
+            </div>
+
+            <div class="bg-white p-3.5 sm:p-5 rounded-xl shadow-sm border border-slate-200 bg-gradient-to-br from-white to-emerald-50/60">
+                <div class="text-[11px] sm:text-xs font-medium text-emerald-700 flex items-center justify-between gap-1">
+                    <span class="truncate">トータル確定手取り</span>
+                    <i class="fa-solid fa-hand-holding-dollar text-emerald-600 shrink-0"></i>
+                </div>
+                <div id="summary-total-net" class="text-lg sm:text-2xl font-bold text-emerald-600 mt-1 tabular-nums truncate">¥0</div>
+                <div class="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">売却＋配当の合計</div>
+            </div>
+        </section>
+
+        <!-- ナビゲーションメニュー（スマホでも全部一目で押せる2列×2段ボタン） -->
+        <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label="Tabs">
+            <button onclick="switchTab('holdings')" id="tab-holdings" class="tab-btn bg-emerald-600 text-white border border-emerald-600 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-layer-group"></i> <span>保有中の銘柄</span>
+                <span id="badge-holdings" class="bg-white/20 text-white text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('history')" id="tab-history" class="tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-clock-rotate-left"></i> <span>売却済みの履歴</span>
+                <span id="badge-history" class="bg-slate-100 text-slate-600 text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('dividends')" id="tab-dividends" class="tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-coins"></i> <span>配当金の記録</span>
+                <span id="badge-dividends" class="bg-slate-100 text-slate-600 text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('simulator')" id="tab-simulator" class="tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-calculator text-emerald-600"></i> <span>売値逆算ツール</span>
+            </button>
+        </nav>
+
+        <!-- タブ1: 保有中の銘柄 -->
+        <section id="view-holdings" class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p class="text-xs text-slate-500">
+                    ※同じ銘柄・同じ口座区分を買い足すと、証券会社と同じく自動的に株数が合算され「平均買値」が再計算されます。
+                </p>
+                <button onclick="openBuyModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg self-start sm:self-auto transition">
+                    + 新規買い付け / 買い増し
+                </button>
+            </div>
+
+            <!-- 保有銘柄テーブル -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[640px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 whitespace-nowrap">
+                                <th class="py-3 px-4">買い日付<span class="block text-[10px] font-normal text-slate-400">初回/最新</span></th>
+                                <th class="py-3 px-4 min-w-[140px]">銘柄</th>
+                                <th class="py-3 px-4">口座</th>
+                                <th class="py-3 px-4 text-right">平均買値</th>
+                                <th class="py-3 px-4 text-right">保有株数</th>
+                                <th class="py-3 px-4 text-right">取得総額</th>
+                                <th class="py-3 px-4 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="holdings-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- JSで動的に描画 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="holdings-empty" class="hidden py-12 text-center text-slate-400">
+                    <i class="fa-regular fa-folder-open text-3xl mb-2"></i>
+                    <p class="text-sm">現在保有中の銘柄はありません。</p>
+                    <button onclick="openBuyModal()" class="mt-3 text-emerald-600 font-medium text-sm hover:underline">
+                        最初の買い付けを登録する →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- タブ2: 売却済みの履歴 -->
+        <section id="view-history" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p class="text-xs text-slate-500">
+                    ※一部売却した場合も、売却した株数分の利益と手取りがここに確定記録されます。
+                </p>
+                <div class="flex items-center gap-2">
+                    <select id="filter-account" onchange="renderHistory()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                        <option value="ALL">すべての口座</option>
+                        <option value="TOKUTEI">特定口座のみ</option>
+                        <option value="NISA">NISAのみ</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[820px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 whitespace-nowrap">
+                                <th class="py-3 px-3">買い日付</th>
+                                <th class="py-3 px-3">売り日付</th>
+                                <th class="py-3 px-3 min-w-[140px]">銘柄</th>
+                                <th class="py-3 px-3">口座</th>
+                                <th class="py-3 px-3 text-right">買値</th>
+                                <th class="py-3 px-3 text-right">売値</th>
+                                <th class="py-3 px-3 text-right">株数</th>
+                                <th class="py-3 px-3 text-right">利益(税引前)</th>
+                                <th class="py-3 px-3 text-right">手取り(税引後)</th>
+                                <th class="py-3 px-3 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- JSで動的に描画 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="history-empty" class="hidden py-12 text-center text-slate-400">
+                    <i class="fa-solid fa-receipt text-3xl mb-2"></i>
+                    <p class="text-sm">まだ売却済みの履歴はありません。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- タブ3: 配当金の記録 -->
+        <section id="view-dividends" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p class="text-xs text-slate-500">
+                    ※受け取った配当金を記録します。特定口座は税金20.315%を自動控除し、NISAは非課税で手取り計算します。
+                </p>
+                <div class="flex items-center gap-2 self-start sm:self-auto">
+                    <select id="filter-div-account" onchange="renderDividends()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                        <option value="ALL">すべての口座</option>
+                        <option value="TOKUTEI">特定口座のみ</option>
+                        <option value="NISA">NISAのみ</option>
+                    </select>
+                    <button onclick="openDividendModal()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm transition whitespace-nowrap">
+                        + 配当金を登録
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 whitespace-nowrap">
+                                <th class="py-3 px-4">受取日</th>
+                                <th class="py-3 px-4 min-w-[140px]">銘柄</th>
+                                <th class="py-3 px-4">口座</th>
+                                <th class="py-3 px-4 text-right">対象株数</th>
+                                <th class="py-3 px-4 text-right">配当金(税引前)</th>
+                                <th class="py-3 px-4 text-right">手取り配当(税引後)</th>
+                                <th class="py-3 px-4 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dividends-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- JSで動的に描画 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="dividends-empty" class="hidden py-12 text-center text-slate-400">
+                    <i class="fa-solid fa-coins text-3xl mb-2"></i>
+                    <p class="text-sm">まだ配当金の記録はありません。</p>
+                    <button onclick="openDividendModal()" class="mt-3 text-indigo-600 font-medium text-sm hover:underline">
+                        最初の配当金を登録する →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- タブ4: 目標売値シミュレーター -->
+        <section id="view-simulator" class="hidden">
+            <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-800 text-white px-6 py-4">
+                    <h2 class="text-base font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-bullseye text-emerald-400"></i> 目標手取り額からの売値逆算シミュレーター
+                    </h2>
+                    <p class="text-xs text-slate-300 mt-1">「手取りで〇〇円欲しい！」という時に、1株いくらで売ればいいかを計算します。</p>
+                </div>
+
+                <div class="p-6 space-y-5">
+                    <!-- 口座区分 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">口座区分（税率設定）</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="sim-account" value="TOKUTEI" checked onchange="calculateSimulation()" class="peer sr-only">
+                                <div class="p-3 rounded-lg border border-slate-200 peer-checked:border-blue-500 peer-checked:bg-blue-50/50 text-center transition">
+                                    <div class="font-bold text-sm text-slate-800">特定口座（課税）</div>
+                                    <div class="text-[11px] text-slate-500">税金 20.315% を考慮</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="sim-account" value="NISA" onchange="calculateSimulation()" class="peer sr-only">
+                                <div class="p-3 rounded-lg border border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50/50 text-center transition">
+                                    <div class="font-bold text-sm text-slate-800">NISA（非課税）</div>
+                                    <div class="text-[11px] text-slate-500">税金 0%（利益＝手取り）</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 保有銘柄から引用するショートカット -->
+                    <div id="sim-preset-container" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-bold text-slate-700"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i>登録済み（保有中）の銘柄から読み込む</label>
+                            <span id="sim-loaded-badge" class="hidden text-[11px] bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded">読み込み済み</span>
+                        </div>
+                        <select id="sim-preset-select" onchange="applyHoldingPreset()" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                            <option value="">-- 銘柄を選択すると買値・株数が自動入力されます --</option>
+                        </select>
+                        <p id="sim-no-preset-msg" class="hidden text-[11px] text-slate-400 mt-1">※現在保有中の銘柄がありません。下の欄に直接入力して計算できます。</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- 買値 -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">買値（1株あたり）</label>
+                            <div class="relative">
+                                <input type="number" id="sim-buy-price" placeholder="例: 1500" step="0.1" min="0" oninput="calculateSimulation()" class="w-full border border-slate-300 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                                <span class="absolute right-3 top-2.5 text-sm text-slate-400">円</span>
+                            </div>
+                        </div>
+
+                        <!-- 株数 -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">株数（枚数）</label>
+                            <div class="relative">
+                                <input type="number" id="sim-shares" placeholder="例: 100" min="1" step="1" oninput="calculateSimulation()" class="w-full border border-slate-300 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                                <span class="absolute right-3 top-2.5 text-sm text-slate-400">株</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 目標の手取り金額 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">目標の手取り金額（税引後）</label>
+                        <div class="relative">
+                            <input type="number" id="sim-target-net" placeholder="例: 100000" min="0" step="1000" oninput="calculateSimulation()" class="w-full border border-slate-300 rounded-lg pl-3 pr-8 py-2.5 text-base font-bold text-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                            <span class="absolute right-3 top-3 text-sm text-slate-400">円</span>
+                        </div>
+                        <div class="flex gap-2 mt-2">
+                            <button type="button" onclick="setTargetNet(10000)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded transition">+1万円</button>
+                            <button type="button" onclick="setTargetNet(50000)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded transition">+5万円</button>
+                            <button type="button" onclick="setTargetNet(100000)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded transition">+10万円</button>
+                            <button type="button" onclick="setTargetNet(0, true)" class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1 ml-auto">クリア</button>
+                        </div>
+                    </div>
+
+                    <!-- 計算結果エリア -->
+                    <div class="bg-slate-900 text-white rounded-xl p-5 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                            <div>
+                                <div class="text-xs text-slate-400">目標達成に必要な売値（1株あたり）</div>
+                                <div id="sim-result-price" class="text-3xl font-bold text-emerald-400 mt-1 tabular-nums">--- 円</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs text-slate-400">買値からの上昇幅</div>
+                                <div id="sim-result-diff" class="text-sm font-semibold text-slate-200 mt-1 tabular-nums">---</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 text-xs">
+                            <div>
+                                <span class="text-slate-400 block">必要な税引前利益</span>
+                                <span id="sim-result-gross" class="text-base font-bold text-white tabular-nums">--- 円</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">想定される税金（20.315%）</span>
+                                <span id="sim-result-tax" class="text-base font-bold text-rose-400 tabular-nums">--- 円</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-800 flex justify-end">
+                            <button type="button" onclick="registerFromSimulator()" class="text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> この買値・株数で「買い付け登録」へ進む
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フッター（データ管理） -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-4 px-4">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <div class="flex items-center gap-2">
+                <span id="sync-status" class="inline-flex items-center gap-1.5 text-emerald-600 font-medium">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> 同期準備中...
+                </span>
+                <span class="hidden sm:inline text-slate-300">|</span>
+                <span class="hidden sm:inline">複数端末で自動同期されます</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="exportData()" class="hover:text-slate-800 underline">データを書き出し</button>
+                <button onclick="confirmClearAll()" class="text-rose-500 hover:text-rose-700 underline">全データをリセット</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- モーダル1: 買い付け登録（新規 / 買い増し） -->
+    <div id="buy-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden animate-fade-in">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-cart-plus text-emerald-400 mr-1.5"></i>買い付け登録</h3>
+                <button onclick="closeModal('buy-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="buy-form" onsubmit="handleBuySubmit(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">買い日付</label>
+                    <input type="date" id="buy-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
+                    <input type="text" id="buy-symbol" list="existing-symbols" placeholder="例: トヨタ自動車 / 7203" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    <datalist id="existing-symbols"></datalist>
+                    <p class="text-[11px] text-slate-400 mt-1">※保有中と同じ銘柄・口座を入力すると自動で平均買値になります。</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="buy-account" value="TOKUTEI" checked class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-blue-500 peer-checked:bg-blue-50 text-center text-xs font-bold text-slate-700">
+                                特定口座（課税）
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="buy-account" value="NISA" class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center text-xs font-bold text-slate-700">
+                                NISA（非課税）
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">買値（1株あたり）</label>
+                        <div class="relative">
+                            <input type="number" id="buy-price" step="0.1" min="0.1" placeholder="1000" required class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-2 text-sm">
+                            <span class="absolute right-2.5 top-2 text-xs text-slate-400">円</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">株数（枚数）</label>
+                        <div class="relative">
+                            <input type="number" id="buy-shares" step="1" min="1" placeholder="100" required class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-2 text-sm">
+                            <span class="absolute right-2.5 top-2 text-xs text-slate-400">株</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('buy-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">キャンセル</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-emerald-500 hover:bg-emerald-600 text-slate-950 rounded-lg shadow">登録する</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル2: 売却処理（一部売却・全部売却対応） -->
+    <div id="sell-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-money-bill-trend-up text-amber-400 mr-1.5"></i>売却登録</h3>
+                <button onclick="closeModal('sell-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="sell-form" onsubmit="handleSellSubmit(event)" class="p-5 space-y-4">
+                <input type="hidden" id="sell-holding-id">
+
+                <!-- 対象銘柄情報 -->
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span id="sell-info-symbol" class="font-bold text-sm text-slate-800">銘柄名</span>
+                        <span id="sell-info-account" class="px-2 py-0.5 rounded text-[11px] font-bold">特定</span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>平均買値: <strong id="sell-info-buy-price" class="tabular-nums">0円</strong></span>
+                        <span>保有株数: <strong id="sell-info-max-shares" class="tabular-nums">0株</strong></span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">売り日付</label>
+                    <input type="date" id="sell-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">売値（1株あたり）</label>
+                        <div class="relative">
+                            <input type="number" id="sell-price" step="0.1" min="0" placeholder="1200" required oninput="updateSellPreview()" class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-2 text-sm">
+                            <span class="absolute right-2.5 top-2 text-xs text-slate-400">円</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">売却株数</label>
+                        <div class="relative">
+                            <input type="number" id="sell-shares" step="1" min="1" required oninput="updateSellPreview()" class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-2 text-sm">
+                            <span class="absolute right-2.5 top-2 text-xs text-slate-400">株</span>
+                        </div>
+                        <button type="button" onclick="setSellAllShares()" class="text-[11px] text-blue-600 hover:underline mt-1">すべて売却（全株）</button>
+                    </div>
+                </div>
+
+                <!-- リアルタイム損益プレビュー -->
+                <div class="bg-slate-900 text-white p-3.5 rounded-xl space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">売却利益（税引前）:</span>
+                        <span id="sell-preview-gross" class="font-bold tabular-nums">0 円</span>
+                    </div>
+                    <div class="flex justify-between border-t border-slate-700 pt-2">
+                        <span class="text-slate-300 font-medium">手取り金額（税引後）:</span>
+                        <span id="sell-preview-net" class="font-bold text-base text-emerald-400 tabular-nums">0 円</span>
+                    </div>
+                    <div id="sell-preview-remain" class="text-[11px] text-slate-400 text-right">
+                        売却後の残り保有株数: 0株
+                    </div>
+                </div>
+
+                <div class="pt-1 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('sell-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">キャンセル</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow">売却を確定する</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル3: 配当金登録 -->
+    <div id="dividend-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+            <div class="bg-indigo-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-coins text-amber-300 mr-1.5"></i>配当金の登録</h3>
+                <button onclick="closeModal('dividend-modal')" class="text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="dividend-form" onsubmit="handleDividendSubmit(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">受取日（入金日）</label>
+                    <input type="date" id="div-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
+                    <input type="text" id="div-symbol" list="existing-symbols" placeholder="例: 三菱UFJ (8306)" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="div-account" value="TOKUTEI" checked onchange="updateDividendPreview()" class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-blue-500 peer-checked:bg-blue-50 text-center text-xs font-bold text-slate-700">
+                                特定口座（課税）
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="div-account" value="NISA" onchange="updateDividendPreview()" class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center text-xs font-bold text-slate-700">
+                                NISA（非課税）
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">対象株数（任意）</label>
+                        <div class="relative">
+                            <input type="number" id="div-shares" step="1" min="1" placeholder="100" oninput="calcGrossFromPerShare()" class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-2 text-sm">
+                            <span class="absolute right-2.5 top-2 text-xs text-slate-400">株</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">1株配当（任意）</label>
+                        <div class="relative">
+                            <input type="number" id="div-per-share" step="0.1" min="0" placeholder="50" oninput="calcGrossFromPerShare()" class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-2 text-sm">
+                            <span class="absolute right-2.5 top-2 text-xs text-slate-400">円</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">配当金額（税引前総額）</label>
+                    <div class="relative">
+                        <input type="number" id="div-gross" step="1" min="1" placeholder="例: 5000" required oninput="updateDividendPreview()" class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-2 text-base font-bold text-slate-800">
+                        <span class="absolute right-3 top-2.5 text-xs text-slate-400">円</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">※上の「株数」と「1株配当」を入れると自動計算されます。直接入力もOKです。</p>
+                </div>
+
+                <!-- 手取りプレビュー -->
+                <div class="bg-slate-900 text-white p-3.5 rounded-xl flex items-center justify-between text-xs">
+                    <span class="text-slate-300">受取手取り額（税引後）:</span>
+                    <span id="div-preview-net" class="font-bold text-lg text-indigo-300 tabular-nums">¥0</span>
+                </div>
+
+                <div class="pt-1 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('dividend-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">キャンセル</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow">登録する</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- カスタム確認・通知モーダル（alert/confirm代替） -->
+    <div id="toast-message" class="fixed bottom-5 right-5 bg-slate-800 text-white text-sm px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-text">保存しました</span>
+    </div>
+
+    <!-- モーダル4: 保有銘柄の編集 -->
+    <div id="edit-holding-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+            <div class="bg-slate-800 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-emerald-400 mr-1.5"></i>保有銘柄の編集</h3>
+                <button onclick="closeModal('edit-holding-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleEditHoldingSubmit(event)" class="p-5 space-y-4">
+                <input type="hidden" id="edit-hold-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">初回買い日付</label>
+                        <input type="date" id="edit-hold-first-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">最新買い日付</label>
+                        <input type="date" id="edit-hold-latest-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
+                    <input type="text" id="edit-hold-symbol" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="edit-hold-account" value="TOKUTEI" class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-blue-500 peer-checked:bg-blue-50 text-center text-xs font-bold text-slate-700">特定口座（課税）</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="edit-hold-account" value="NISA" class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center text-xs font-bold text-slate-700">NISA（非課税）</div>
+                        </label>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">平均買値（円）</label>
+                        <input type="number" id="edit-hold-price" step="0.1" min="0.1" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">保有株数（株）</label>
+                        <input type="number" id="edit-hold-shares" step="1" min="1" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('edit-holding-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">キャンセル</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-emerald-500 hover:bg-emerald-600 text-slate-950 rounded-lg shadow">変更を保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル5: 売却履歴の編集 -->
+    <div id="edit-history-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+            <div class="bg-slate-800 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-amber-400 mr-1.5"></i>売却履歴の編集</h3>
+                <button onclick="closeModal('edit-history-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleEditHistorySubmit(event)" class="p-5 space-y-4">
+                <input type="hidden" id="edit-hist-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">買い日付</label>
+                        <input type="date" id="edit-hist-buy-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">売り日付</label>
+                        <input type="date" id="edit-hist-sell-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
+                    <input type="text" id="edit-hist-symbol" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="edit-hist-account" value="TOKUTEI" class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-blue-500 peer-checked:bg-blue-50 text-center text-xs font-bold text-slate-700">特定口座（課税）</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="edit-hist-account" value="NISA" class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center text-xs font-bold text-slate-700">NISA（非課税）</div>
+                        </label>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">買値（円）</label>
+                        <input type="number" id="edit-hist-buy-price" step="0.1" min="0" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">売値（円）</label>
+                        <input type="number" id="edit-hist-sell-price" step="0.1" min="0" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">株数（株）</label>
+                        <input type="number" id="edit-hist-shares" step="1" min="1" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm">
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-400">※保存すると利益と手取り（税金計算含む）が自動的に再計算されます。</p>
+                <div class="pt-1 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('edit-history-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">キャンセル</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg shadow">変更を保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル6: 配当記録の編集 -->
+    <div id="edit-dividend-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+            <div class="bg-indigo-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-amber-300 mr-1.5"></i>配当記録の編集</h3>
+                <button onclick="closeModal('edit-dividend-modal')" class="text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleEditDividendSubmit(event)" class="p-5 space-y-4">
+                <input type="hidden" id="edit-div-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">受取日</label>
+                    <input type="date" id="edit-div-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
+                    <input type="text" id="edit-div-symbol" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="edit-div-account" value="TOKUTEI" class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-blue-500 peer-checked:bg-blue-50 text-center text-xs font-bold text-slate-700">特定口座（課税）</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="edit-div-account" value="NISA" class="peer sr-only">
+                            <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center text-xs font-bold text-slate-700">NISA（非課税）</div>
+                        </label>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">対象株数（任意）</label>
+                        <input type="number" id="edit-div-shares" step="1" min="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">配当金（税引前総額）</label>
+                        <input type="number" id="edit-div-gross" step="1" min="1" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('edit-dividend-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">キャンセル</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow">変更を保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 確認モーダル -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <h3 id="confirm-title" class="font-bold text-base text-slate-800">確認</h3>
+            <p id="confirm-desc" class="text-sm text-slate-600">本当に実行しますか？</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('confirm-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">キャンセル</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 text-sm font-bold bg-rose-500 hover:bg-rose-600 text-white rounded-lg">削除する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- モーダル7: 設定＆同期管理 -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-gear text-emerald-400"></i> 設定・同期管理
+                </h3>
+                <button onclick="closeModal('settings-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-5">
+                <!-- 同期ステータスカード -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">現在の同期状態</span>
+                        <span id="settings-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                            <i class="fa-solid fa-cloud"></i> 準備中
+                        </span>
+                    </div>
+                    <div class="text-xs text-slate-500 space-y-1">
+                        <div class="flex justify-between">
+                            <span>最終同期時刻:</span>
+                            <span id="settings-last-sync" class="font-medium text-slate-700 tabular-nums">未同期</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>保存データ件数:</span>
+                            <span id="settings-data-count" class="font-medium text-slate-700 tabular-nums">保有0 / 売却0 / 配当0</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="manualSyncNow()" class="w-full py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rotate"></i> 今すぐ同期を実行する
+                    </button>
+                    <button type="button" id="toggle-sync-pause-btn" onclick="toggleSyncPause()" class="w-full py-2 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 rounded-lg transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-pause"></i> <span id="toggle-sync-pause-text">同期を一時停止する</span>
+                    </button>
+                </div>
+
+                <!-- データ操作 -->
+                <div class="space-y-2.5">
+                    <div class="text-xs font-bold text-slate-700">バックアップ・データ管理</div>
+                    <button type="button" onclick="exportData()" class="w-full py-2.5 px-4 text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl transition flex items-center justify-between">
+                        <span><i class="fa-solid fa-download text-emerald-600 mr-2"></i>データを書き出す（バックアップ保存）</span>
+                        <i class="fa-solid fa-chevron-right text-slate-400"></i>
+                    </button>
+                    <label class="w-full py-2.5 px-4 text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl transition flex items-center justify-between cursor-pointer">
+                        <span><i class="fa-solid fa-upload text-blue-600 mr-2"></i>データを読み込む（復元）</span>
+                        <i class="fa-solid fa-chevron-right text-slate-400"></i>
+                        <input type="file" accept=".json,application/json" onchange="importData(event)" class="hidden">
+                    </label>
+                    <button type="button" onclick="closeModal('settings-modal'); confirmClearAll();" class="w-full py-2.5 px-4 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl transition flex items-center justify-between">
+                        <span><i class="fa-solid fa-trash-can mr-2"></i>すべてのデータをリセット</span>
+                        <i class="fa-solid fa-chevron-right text-rose-400"></i>
+                    </button>
+                </div>
+
+                <div class="pt-1 flex justify-end">
+                    <button type="button" onclick="closeModal('settings-modal')" class="px-5 py-2 text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-lg">閉じる</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase リアルタイム同期スクリプト -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // あなたの Firebase プロジェクト（kabu-e69b9）の設定
+        const firebaseConfig = {
+            apiKey: "AIzaSyC-YY-Fiy44vdC00IkgZF_A5QsBLy4_2Ro",
+            authDomain: "kabu-e69b9.firebaseapp.com",
+            projectId: "kabu-e69b9",
+            storageBucket: "kabu-e69b9.firebasestorage.app",
+            messagingSenderId: "2927615110",
+            appId: "1:2927615110:web:a231eb2684c3caa3230507"
+        };
+
+        const syncDocId = 'kabu-e69b9-stocklog';
+
+        let db = null;
+        let isRemoteUpdate = false;
+        let isSyncPaused = false;
+        let unsubscribeSnapshot = null;
+
+        function updatePauseButtonUI() {
+            const btn = document.getElementById('toggle-sync-pause-btn');
+            if (!btn) return;
+            if (isSyncPaused) {
+                btn.className = 'w-full py-2 text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 rounded-lg transition flex items-center justify-center gap-1.5';
+                btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>同期を再開する</span>';
+            } else {
+                btn.className = 'w-full py-2 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 rounded-lg transition flex items-center justify-center gap-1.5';
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>同期を一時停止する</span>';
+            }
+        }
+        window.updatePauseButtonUI = updatePauseButtonUI;
+
+        function startSnapshotListener() {
+            if (!db || isSyncPaused) return;
+            if (unsubscribeSnapshot) {
+                unsubscribeSnapshot();
+                unsubscribeSnapshot = null;
+            }
+            const docRef = doc(db, 'stocklog_sync', syncDocId);
+            unsubscribeSnapshot = onSnapshot(docRef, (snapshot) => {
+                if (isSyncPaused) return;
+                if (snapshot.exists()) {
+                    const data = snapshot.data();
+                    isRemoteUpdate = true;
+                    window.applySyncedData(
+                        data.holdings || [],
+                        data.historyList || [],
+                        data.dividendList || []
+                    );
+                    isRemoteUpdate = false;
+                    updateLastSyncTime();
+                    setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                } else {
+                    window.pushDataToCloud();
+                }
+            }, (err) => {
+                console.error('同期監視エラー:', err);
+                setSyncBadge('オフライン', 'text-amber-600', 'fa-cloud-slash', 'bg-amber-100 text-amber-700 border-amber-200');
+            });
+        }
+
+        window.toggleSyncPause = async function() {
+            isSyncPaused = !isSyncPaused;
+            updatePauseButtonUI();
+
+            if (isSyncPaused) {
+                if (unsubscribeSnapshot) {
+                    unsubscribeSnapshot();
+                    unsubscribeSnapshot = null;
+                }
+                setSyncBadge('同期停止中', 'text-amber-600', 'fa-pause-circle', 'bg-amber-100 text-amber-700 border-amber-200');
+                showToast('同期を一時停止しました');
+            } else {
+                setSyncBadge('同期再開中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                startSnapshotListener();
+                if (db) {
+                    await window.pushDataToCloud();
+                }
+                showToast('同期を再開しました');
+            }
+        };
+
+        function setSyncBadge(text, colorClass = 'text-emerald-600', iconClass = 'fa-cloud', headerPillClass = 'bg-emerald-100 text-emerald-700 border-emerald-200') {
+            const el = document.getElementById('sync-status');
+            if (el) {
+                el.className = `inline-flex items-center gap-1.5 font-medium ${colorClass}`;
+                el.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${text}`;
+            }
+            const headerBadge = document.getElementById('header-sync-badge');
+            if (headerBadge) {
+                headerBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold border shadow-sm hover:opacity-90 transition whitespace-nowrap ${headerPillClass}`;
+                headerBadge.innerHTML = `<i class="fa-solid ${iconClass}"></i> <span>${text}</span>`;
+            }
+            const settingsBadge = document.getElementById('settings-sync-badge');
+            if (settingsBadge) {
+                settingsBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${headerPillClass}`;
+                settingsBadge.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${text}`;
+            }
+        }
+
+        function updateLastSyncTime() {
+            const el = document.getElementById('settings-last-sync');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        async function initCloudSync() {
+            if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey.includes('...')) {
+                setSyncBadge('未設定（ローカル）', 'text-slate-500', 'fa-hard-drive', 'bg-slate-100 text-slate-600 border-slate-200');
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                startSnapshotListener();
+            } catch (e) {
+                console.error('クラウド初期化エラー:', e);
+                setSyncBadge('ローカル保存', 'text-slate-500', 'fa-hard-drive', 'bg-slate-100 text-slate-600 border-slate-200');
+            }
+        }
+
+        window.pushDataToCloud = async function() {
+            if (!db || isRemoteUpdate || isSyncPaused) return;
+            try {
+                setSyncBadge('同期中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                const docRef = doc(db, 'stocklog_sync', syncDocId);
+                await setDoc(docRef, {
+                    holdings: window.getHoldingsData(),
+                    historyList: window.getHistoryData(),
+                    dividendList: window.getDividendData(),
+                    updatedAt: Date.now()
+                });
+                updateLastSyncTime();
+                setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+            } catch (e) {
+                console.error('クラウド保存エラー:', e);
+                setSyncBadge('同期エラー', 'text-rose-500', 'fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
+            }
+        };
+
+        window.manualSyncNow = async function() {
+            if (isSyncPaused) {
+                showToast('同期が一時停止中です。先に「同期を再開する」を押してください');
+                return;
+            }
+            if (!db) {
+                showToast('firebaseConfig の完全な値を設定すると同期できます');
+                return;
+            }
+            await window.pushDataToCloud();
+            showToast('クラウドと同期しました');
+        };
+
+        window.addEventListener('load', () => {
+            initCloudSync();
+        });
+    </script>
+
+    <!-- JavaScript ロジック -->
+    <script>
+        // ==========================================
+        // 状態管理・定数
+        // ==========================================
+        const TAX_RATE = 0.20315; // 株式譲渡益・配当の税率 20.315%
+        const STORAGE_KEY_HOLDINGS = 'stocklog_holdings_v1';
+        const STORAGE_KEY_HISTORY = 'stocklog_history_v1';
+        const STORAGE_KEY_DIVIDENDS = 'stocklog_dividends_v1';
+
+        let holdings = [];
+        let historyList = [];
+        let dividendList = [];
+
+        // 初期化処理
+        window.onload = function() {
+            loadData();
+            const today = new Date().toISOString().split('T')[0];
+            const buyDateEl = document.getElementById('buy-date');
+            const sellDateEl = document.getElementById('sell-date');
+            const divDateEl = document.getElementById('div-date');
+            if (buyDateEl) buyDateEl.value = today;
+            if (sellDateEl) sellDateEl.value = today;
+            if (divDateEl) divDateEl.value = today;
+            renderAll();
+        };
+
+        // ==========================================
+        // ローカルストレージ保存・読込
+        // ==========================================
+        function loadData() {
+            try {
+                const hData = localStorage.getItem(STORAGE_KEY_HOLDINGS);
+                const histData = localStorage.getItem(STORAGE_KEY_HISTORY);
+                const divData = localStorage.getItem(STORAGE_KEY_DIVIDENDS);
+                holdings = hData ? JSON.parse(hData) : [];
+                historyList = histData ? JSON.parse(histData) : [];
+                dividendList = divData ? JSON.parse(divData) : [];
+            } catch (e) {
+                console.error('データ読み込みエラー:', e);
+                holdings = [];
+                historyList = [];
+                dividendList = [];
+            }
+        }
+
+        function applyHoldingPreset(presetId = null) {
+            const selectEl = document.getElementById('sim-preset-select');
+            const id = presetId || selectEl.value;
+            const badge = document.getElementById('sim-loaded-badge');
+
+            if (!id) {
+                badge.classList.add('hidden');
+                return;
+            }
+            const item = holdings.find(h => h.id === id);
+            if (!item) return;
+
+            selectEl.value = id;
+            document.getElementById('sim-buy-price').value = item.avgPrice;
+            document.getElementById('sim-shares').value = item.shares;
+            const radios = document.getElementsByName('sim-account');
+            for (const r of radios) {
+                r.checked = (r.value === item.account);
+            }
+            badge.classList.remove('hidden');
+            badge.textContent = `${item.symbol} を読み込み中`;
+            calculateSimulation();
+        }
+
+        function openSimulatorWithHolding(holdingId) {
+            switchTab('simulator');
+            applyHoldingPreset(holdingId);
+            showToast('シミュレーターに銘柄の買値・株数を読み込みました');
+        }
+
+        function registerFromSimulator() {
+            const buyPrice = document.getElementById('sim-buy-price').value;
+            const shares = document.getElementById('sim-shares').value;
+            const account = document.querySelector('input[name="sim-account"]:checked').value;
+
+            openBuyModal();
+            if (buyPrice) document.getElementById('buy-price').value = buyPrice;
+            if (shares) document.getElementById('buy-shares').value = shares;
+            const radios = document.getElementsByName('buy-account');
+            for (const r of radios) {
+                r.checked = (r.value === account);
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_HOLDINGS, JSON.stringify(holdings));
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyList));
+                localStorage.setItem(STORAGE_KEY_DIVIDENDS, JSON.stringify(dividendList));
+                if (typeof window.pushDataToCloud === 'function') {
+                    window.pushDataToCloud();
+                }
+            } catch (e) {
+                console.error('データ保存エラー:', e);
+            }
+        }
+
+        // クラウド同期との連携用ヘルパー
+        window.getHoldingsData = () => holdings;
+        window.getHistoryData = () => historyList;
+        window.getDividendData = () => dividendList;
+        window.applySyncedData = (newHoldings, newHistory, newDividends) => {
+            holdings = Array.isArray(newHoldings) ? newHoldings : [];
+            historyList = Array.isArray(newHistory) ? newHistory : [];
+            dividendList = Array.isArray(newDividends) ? newDividends : [];
+            try {
+                localStorage.setItem(STORAGE_KEY_HOLDINGS, JSON.stringify(holdings));
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyList));
+                localStorage.setItem(STORAGE_KEY_DIVIDENDS, JSON.stringify(dividendList));
+            } catch (e) {}
+            renderAll();
+        };
+
+        // ==========================================
+        // 買い付け登録（新規 & 買い増し平均化）
+        // ==========================================
+        function handleBuySubmit(e) {
+            e.preventDefault();
+            const buyDate = document.getElementById('buy-date').value;
+            const symbol = document.getElementById('buy-symbol').value.trim();
+            const account = document.querySelector('input[name="buy-account"]:checked').value;
+            const price = parseFloat(document.getElementById('buy-price').value);
+            const shares = parseInt(document.getElementById('buy-shares').value, 10);
+
+            if (!symbol || isNaN(price) || isNaN(shares) || shares <= 0) return;
+
+            // 同じ銘柄名 かつ 同じ口座区分が既に保有中にあるか検索
+            const existingIndex = holdings.findIndex(
+                item => item.symbol.toLowerCase() === symbol.toLowerCase() && item.account === account
+            );
+
+            if (existingIndex !== -1) {
+                // 【買い増し】移動平均法で取得単価を再計算
+                const existing = holdings[existingIndex];
+                const totalOldCost = existing.avgPrice * existing.shares;
+                const totalNewCost = price * shares;
+                const combinedShares = existing.shares + shares;
+                const newAvgPrice = (totalOldCost + totalNewCost) / combinedShares;
+
+                existing.shares = combinedShares;
+                existing.avgPrice = newAvgPrice;
+                existing.latestBuyDate = buyDate; // 最新買い付け日を更新
+                showToast(`${symbol} を買い増ししました（平均買値: ¥${formatNumber(newAvgPrice, 1)}）`);
+            } else {
+                // 【新規買い付け】
+                holdings.push({
+                    id: 'hold_' + Date.now(),
+                    firstBuyDate: buyDate,
+                    latestBuyDate: buyDate,
+                    symbol: symbol,
+                    account: account,
+                    avgPrice: price,
+                    shares: shares
+                });
+                showToast(`${symbol} を新規登録しました`);
+            }
+
+            saveData();
+            closeModal('buy-modal');
+            document.getElementById('buy-form').reset();
+            document.getElementById('buy-date').value = new Date().toISOString().split('T')[0];
+            renderAll();
+        }
+
+        // ==========================================
+        // 売却処理（一部売却・全部売却対応）
+        // ==========================================
+        function openSellModal(holdingId) {
+            const item = holdings.find(h => h.id === holdingId);
+            if (!item) return;
+
+            document.getElementById('sell-holding-id').value = item.id;
+            document.getElementById('sell-info-symbol').textContent = item.symbol;
+
+            const accBadge = document.getElementById('sell-info-account');
+            if (item.account === 'NISA') {
+                accBadge.textContent = 'NISA（非課税）';
+                accBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-700';
+            } else {
+                accBadge.textContent = '特定口座（課税）';
+                accBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-700';
+            }
+
+            document.getElementById('sell-info-buy-price').textContent = `¥${formatNumber(item.avgPrice, 1)}`;
+            document.getElementById('sell-info-max-shares').textContent = `${formatNumber(item.shares)}株`;
+
+            const sharesInput = document.getElementById('sell-shares');
+            sharesInput.max = item.shares;
+            sharesInput.value = item.shares; // デフォルトは全株
+
+            document.getElementById('sell-price').value = '';
+            document.getElementById('sell-date').value = new Date().toISOString().split('T')[0];
+
+            updateSellPreview();
+            openModal('sell-modal');
+        }
+
+        function setSellAllShares() {
+            const holdingId = document.getElementById('sell-holding-id').value;
+            const item = holdings.find(h => h.id === holdingId);
+            if (item) {
+                document.getElementById('sell-shares').value = item.shares;
+                updateSellPreview();
+            }
+        }
+
+        function updateSellPreview() {
+            const holdingId = document.getElementById('sell-holding-id').value;
+            const item = holdings.find(h => h.id === holdingId);
+            if (!item) return;
+
+            const sellPrice = parseFloat(document.getElementById('sell-price').value) || 0;
+            const sellShares = parseInt(document.getElementById('sell-shares').value, 10) || 0;
+
+            const { grossProfit, netProfit } = calculateProfitAndNet(item.avgPrice, sellPrice, sellShares, item.account);
+
+            const grossEl = document.getElementById('sell-preview-gross');
+            const netEl = document.getElementById('sell-preview-net');
+            const remainEl = document.getElementById('sell-preview-remain');
+
+            grossEl.textContent = `${grossProfit >= 0 ? '+' : ''}¥${formatNumber(grossProfit)}`;
+            grossEl.className = `font-bold tabular-nums ${grossProfit >= 0 ? 'text-white' : 'text-rose-400'}`;
+
+            netEl.textContent = `${netProfit >= 0 ? '+' : ''}¥${formatNumber(netProfit)}`;
+            netEl.className = `font-bold text-base tabular-nums ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            const remain = Math.max(0, item.shares - sellShares);
+            remainEl.textContent = `売却後の残り保有株数: ${formatNumber(remain)}株`;
+        }
+
+        function handleSellSubmit(e) {
+            e.preventDefault();
+            const holdingId = document.getElementById('sell-holding-id').value;
+            const itemIndex = holdings.findIndex(h => h.id === holdingId);
+            if (itemIndex === -1) return;
+
+            const item = holdings[itemIndex];
+            const sellDate = document.getElementById('sell-date').value;
+            const sellPrice = parseFloat(document.getElementById('sell-price').value);
+            const sellShares = parseInt(document.getElementById('sell-shares').value, 10);
+
+            if (isNaN(sellPrice) || isNaN(sellShares) || sellShares <= 0 || sellShares > item.shares) {
+                showToast('売却株数が正しくありません');
+                return;
+            }
+
+            // 利益と手取りを計算
+            const { grossProfit, netProfit } = calculateProfitAndNet(item.avgPrice, sellPrice, sellShares, item.account);
+
+            // 売却履歴に追加
+            historyList.unshift({
+                id: 'hist_' + Date.now(),
+                buyDate: item.firstBuyDate,
+                sellDate: sellDate,
+                symbol: item.symbol,
+                account: item.account,
+                buyPrice: item.avgPrice,
+                sellPrice: sellPrice,
+                shares: sellShares,
+                grossProfit: grossProfit,
+                netProfit: netProfit
+            });
+
+            // 保有株数の更新（一部売却なら残し、全部売却なら削除）
+            if (sellShares === item.shares) {
+                holdings.splice(itemIndex, 1);
+                showToast(`${item.symbol} を全株売却しました`);
+            } else {
+                item.shares -= sellShares;
+                showToast(`${item.symbol} を${sellShares}株売却しました（残り${item.shares}株）`);
+            }
+
+            saveData();
+            closeModal('sell-modal');
+            renderAll();
+        }
+
+        // ==========================================
+        // 配当金管理ロジック
+        // ==========================================
+        function openDividendModal(holdingId = null) {
+            document.getElementById('dividend-form').reset();
+            document.getElementById('div-date').value = new Date().toISOString().split('T')[0];
+
+            // 保有銘柄から直接押された場合は自動セット
+            if (holdingId) {
+                const item = holdings.find(h => h.id === holdingId);
+                if (item) {
+                    document.getElementById('div-symbol').value = item.symbol;
+                    document.getElementById('div-shares').value = item.shares;
+                    const radios = document.getElementsByName('div-account');
+                    for (const r of radios) {
+                        r.checked = (r.value === item.account);
+                    }
+                }
+            }
+            updateDividendPreview();
+            openModal('dividend-modal');
+        }
+
+        function calcGrossFromPerShare() {
+            const shares = parseInt(document.getElementById('div-shares').value, 10);
+            const perShare = parseFloat(document.getElementById('div-per-share').value);
+            if (!isNaN(shares) && shares > 0 && !isNaN(perShare) && perShare >= 0) {
+                document.getElementById('div-gross').value = Math.floor(shares * perShare);
+                updateDividendPreview();
+            }
+        }
+
+        function calculateDividendNet(gross, accountType) {
+            if (accountType === 'TOKUTEI' && gross > 0) {
+                const tax = Math.floor(gross * TAX_RATE);
+                return gross - tax;
+            }
+            return gross;
+        }
+
+        function updateDividendPreview() {
+            const gross = parseFloat(document.getElementById('div-gross').value) || 0;
+            const account = document.querySelector('input[name="div-account"]:checked').value;
+            const net = calculateDividendNet(Math.round(gross), account);
+            document.getElementById('div-preview-net').textContent = `¥${formatNumber(net)}`;
+        }
+
+        function handleDividendSubmit(e) {
+            e.preventDefault();
+            const date = document.getElementById('div-date').value;
+            const symbol = document.getElementById('div-symbol').value.trim();
+            const account = document.querySelector('input[name="div-account"]:checked').value;
+            const sharesVal = parseInt(document.getElementById('div-shares').value, 10);
+            const gross = Math.round(parseFloat(document.getElementById('div-gross').value));
+
+            if (!symbol || isNaN(gross) || gross <= 0) return;
+
+            const net = calculateDividendNet(gross, account);
+
+            dividendList.unshift({
+                id: 'div_' + Date.now(),
+                date: date,
+                symbol: symbol,
+                account: account,
+                shares: isNaN(sharesVal) ? null : sharesVal,
+                grossAmount: gross,
+                netAmount: net
+            });
+
+            saveData();
+            closeModal('dividend-modal');
+            renderAll();
+            showToast(`${symbol} の配当金（手取り ¥${formatNumber(net)}）を記録しました`);
+        }
+
+        // ==========================================
+        // 目標売値逆算シミュレーター
+        // ==========================================
+        function setTargetNet(amount, isReset = false) {
+            const input = document.getElementById('sim-target-net');
+            if (isReset) {
+                input.value = '';
+            } else {
+                const current = parseFloat(input.value) || 0;
+                input.value = current + amount;
+            }
+            calculateSimulation();
+        }
+
+        function calculateSimulation() {
+            const account = document.querySelector('input[name="sim-account"]:checked').value;
+            const buyPrice = parseFloat(document.getElementById('sim-buy-price').value);
+            const shares = parseInt(document.getElementById('sim-shares').value, 10);
+            const targetNet = parseFloat(document.getElementById('sim-target-net').value);
+
+            const priceEl = document.getElementById('sim-result-price');
+            const diffEl = document.getElementById('sim-result-diff');
+            const grossEl = document.getElementById('sim-result-gross');
+            const taxEl = document.getElementById('sim-result-tax');
+
+            if (isNaN(buyPrice) || isNaN(shares) || shares <= 0 || isNaN(targetNet)) {
+                priceEl.textContent = '--- 円';
+                diffEl.textContent = '---';
+                grossEl.textContent = '--- 円';
+                taxEl.textContent = '--- 円';
+                return;
+            }
+
+            // 必要な税引前利益を計算
+            let requiredGross = targetNet;
+            if (account === 'TOKUTEI' && targetNet > 0) {
+                // 手取り = 利益 * (1 - 0.20315) より逆算
+                requiredGross = targetNet / (1 - TAX_RATE);
+            }
+
+            // 必要な売値（1株あたり） = 買値 + (必要利益 / 株数)
+            const requiredSellPrice = buyPrice + (requiredGross / shares);
+            const priceDiff = requiredSellPrice - buyPrice;
+            const percentDiff = buyPrice > 0 ? (priceDiff / buyPrice) * 100 : 0;
+            const estimatedTax = Math.max(0, requiredGross - targetNet);
+
+            priceEl.textContent = `${formatNumber(Math.ceil(requiredSellPrice * 10) / 10, 1)} 円`;
+            diffEl.textContent = `+${formatNumber(priceDiff, 1)} 円 (+${percentDiff.toFixed(1)}%)`;
+            grossEl.textContent = `${formatNumber(Math.ceil(requiredGross))} 円`;
+            taxEl.textContent = account === 'NISA' ? '0 円 (非課税)' : `約 ${formatNumber(Math.floor(estimatedTax))} 円`;
+        }
+
+        // ==========================================
+        // 画面描画・UI更新
+        // ==========================================
+        function renderAll() {
+            renderSummary();
+            renderHoldings();
+            renderHistory();
+            renderDividends();
+            updateDatalistAndPresets();
+        }
+
+        function renderSummary() {
+            // 保有総額（取得ベース）
+            const holdingTotal = holdings.reduce((sum, item) => sum + (item.avgPrice * item.shares), 0);
+            document.getElementById('summary-holding-total').textContent = `¥${formatNumber(Math.round(holdingTotal))}`;
+            document.getElementById('summary-holding-count').textContent = `${holdings.length}銘柄 保有中`;
+
+            // 売却確定利益（税引前）＆ 売却確定手取り（税引後）
+            const totalGross = historyList.reduce((sum, item) => sum + item.grossProfit, 0);
+            const totalNet = historyList.reduce((sum, item) => sum + item.netProfit, 0);
+
+            document.getElementById('summary-gross-profit').textContent = `税引前利益: ${totalGross >= 0 ? '' : '-'}¥${formatNumber(Math.abs(totalGross))}`;
+
+            const netEl = document.getElementById('summary-net-profit');
+            netEl.textContent = `${totalNet >= 0 ? '' : '-'}¥${formatNumber(Math.abs(totalNet))}`;
+            netEl.className = `text-2xl font-bold mt-1 tabular-nums ${totalNet >= 0 ? 'text-slate-800' : 'text-rose-600'}`;
+
+            // 配当金合計
+            const divGross = dividendList.reduce((sum, item) => sum + item.grossAmount, 0);
+            const divNet = dividendList.reduce((sum, item) => sum + item.netAmount, 0);
+            document.getElementById('summary-dividend-net').textContent = `¥${formatNumber(divNet)}`;
+            document.getElementById('summary-dividend-gross').textContent = `税引前配当: ¥${formatNumber(divGross)}`;
+
+            // トータル確定手取り（売却手取り + 配当手取り）
+            const grandTotalNet = totalNet + divNet;
+            const totalNetEl = document.getElementById('summary-total-net');
+            totalNetEl.textContent = `${grandTotalNet >= 0 ? '' : '-'}¥${formatNumber(Math.abs(grandTotalNet))}`;
+            totalNetEl.className = `text-2xl font-bold mt-1 tabular-nums ${grandTotalNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+            // バッジ更新
+            document.getElementById('badge-holdings').textContent = holdings.length;
+            document.getElementById('badge-history').textContent = historyList.length;
+            document.getElementById('badge-dividends').textContent = dividendList.length;
+        }
+
+        function renderHoldings() {
+            const tbody = document.getElementById('holdings-tbody');
+            const emptyEl = document.getElementById('holdings-empty');
+            tbody.innerHTML = '';
+
+            if (holdings.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            holdings.forEach(item => {
+                const totalCost = Math.round(item.avgPrice * item.shares);
+                const dateDisplay = item.firstBuyDate === item.latestBuyDate
+                    ? item.firstBuyDate
+                    : `${item.firstBuyDate}<span class="block text-[10px] text-slate-400">追:${item.latestBuyDate}</span>`;
+
+                const accountBadge = item.account === 'NISA'
+                    ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded">NISA</span>`
+                    : `<span class="inline-block bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded">特定</span>`;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">${dateDisplay}</td>
+                    <td class="py-3.5 px-4 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(item.symbol)}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">${accountBadge}</td>
+                    <td class="py-3.5 px-4 text-right font-medium tabular-nums whitespace-nowrap">¥${formatNumber(item.avgPrice, 1)}</td>
+                    <td class="py-3.5 px-4 text-right font-bold text-slate-800 tabular-nums whitespace-nowrap">${formatNumber(item.shares)}<span class="text-xs font-normal text-slate-400 ml-0.5">株</span></td>
+                    <td class="py-3.5 px-4 text-right text-slate-600 tabular-nums whitespace-nowrap">¥${formatNumber(totalCost)}</td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap space-x-1">
+                        <button onclick="openSimulatorWithHolding('${item.id}')" title="目標売値を逆算" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-2 py-1.5 rounded-lg transition">
+                            逆算
+                        </button>
+                        <button onclick="openDividendModal('${item.id}')" title="配当を記録" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold text-xs px-2 py-1.5 rounded-lg transition">
+                            配当
+                        </button>
+                        <button onclick="openSellModal('${item.id}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-2.5 py-1.5 rounded-lg shadow-sm transition">
+                            売る
+                        </button>
+                        <button onclick="openEditHoldingModal('${item.id}')" title="編集" class="text-slate-400 hover:text-emerald-600 p-1.5 transition">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button onclick="deleteHolding('${item.id}')" title="削除" class="text-slate-400 hover:text-rose-500 p-1.5 transition">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderHistory() {
+            const tbody = document.getElementById('history-tbody');
+            const emptyEl = document.getElementById('history-empty');
+            const filter = document.getElementById('filter-account').value;
+            tbody.innerHTML = '';
+
+            const filtered = historyList.filter(item => filter === 'ALL' || item.account === filter);
+
+            if (filtered.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            filtered.forEach(item => {
+                const accountBadge = item.account === 'NISA'
+                    ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[11px] font-bold px-2 py-0.5 rounded">NISA</span>`
+                    : `<span class="inline-block bg-blue-100 text-blue-700 text-[11px] font-bold px-2 py-0.5 rounded">特定</span>`;
+
+                const grossColor = item.grossProfit >= 0 ? 'text-slate-700' : 'text-rose-600';
+                const netColor = item.netProfit >= 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition text-xs sm:text-sm';
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">${item.buyDate}</td>
+                    <td class="py-3 px-3 text-xs text-slate-700 font-medium whitespace-nowrap">${item.sellDate}</td>
+                    <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(item.symbol)}</td>
+                    <td class="py-3 px-3 whitespace-nowrap">${accountBadge}</td>
+                    <td class="py-3 px-3 text-right tabular-nums text-slate-600 whitespace-nowrap">¥${formatNumber(item.buyPrice, 1)}</td>
+                    <td class="py-3 px-3 text-right tabular-nums text-slate-800 whitespace-nowrap">¥${formatNumber(item.sellPrice, 1)}</td>
+                    <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">${formatNumber(item.shares)}株</td>
+                    <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap ${grossColor}">${item.grossProfit >= 0 ? '+' : ''}¥${formatNumber(item.grossProfit)}</td>
+                    <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap ${netColor}">${item.netProfit >= 0 ? '+' : ''}¥${formatNumber(item.netProfit)}</td>
+                    <td class="py-3 px-3 text-center whitespace-nowrap space-x-1">
+                        <button onclick="openEditHistoryModal('${item.id}')" title="履歴を編集" class="text-slate-400 hover:text-amber-600 p-1 transition">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button onclick="deleteHistory('${item.id}')" title="履歴を削除" class="text-slate-400 hover:text-rose-500 p-1 transition">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderDividends() {
+            const tbody = document.getElementById('dividends-tbody');
+            const emptyEl = document.getElementById('dividends-empty');
+            const filter = document.getElementById('filter-div-account').value;
+            tbody.innerHTML = '';
+
+            const filtered = dividendList.filter(item => filter === 'ALL' || item.account === filter);
+
+            if (filtered.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            filtered.forEach(item => {
+                const accountBadge = item.account === 'NISA'
+                    ? `<span class="inline-block bg-emerald-100 text-emerald-700 text-[11px] font-bold px-2 py-0.5 rounded">NISA</span>`
+                    : `<span class="inline-block bg-blue-100 text-blue-700 text-[11px] font-bold px-2 py-0.5 rounded">特定</span>`;
+
+                const sharesDisplay = item.shares ? `${formatNumber(item.shares)}株` : '-';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition text-xs sm:text-sm';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${item.date}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(item.symbol)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">${accountBadge}</td>
+                    <td class="py-3 px-4 text-right tabular-nums text-slate-500 whitespace-nowrap">${sharesDisplay}</td>
+                    <td class="py-3 px-4 text-right tabular-nums text-slate-700 whitespace-nowrap">¥${formatNumber(item.grossAmount)}</td>
+                    <td class="py-3 px-4 text-right tabular-nums font-bold text-indigo-600 whitespace-nowrap">+¥${formatNumber(item.netAmount)}</td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap space-x-1">
+                        <button onclick="openEditDividendModal('${item.id}')" title="配当記録を編集" class="text-slate-400 hover:text-indigo-600 p-1 transition">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button onclick="deleteDividend('${item.id}')" title="配当記録を削除" class="text-slate-400 hover:text-rose-500 p-1 transition">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateDatalistAndPresets() {
+            // 買い増し時の入力補完候補
+            const datalist = document.getElementById('existing-symbols');
+            const uniqueSymbols = [...new Set(holdings.map(h => h.symbol))];
+            datalist.innerHTML = uniqueSymbols.map(s => `<option value="${escapeHtml(s)}">`).join('');
+
+            // シミュレーターの保有銘柄読み込みプルダウン
+            const presetSelect = document.getElementById('sim-preset-select');
+            const noPresetMsg = document.getElementById('sim-no-preset-msg');
+            if (holdings.length > 0) {
+                noPresetMsg.classList.add('hidden');
+                presetSelect.disabled = false;
+                presetSelect.innerHTML = '<option value="">-- 銘柄を選択すると買値・株数が自動入力されます --</option>' +
+                    holdings.map(h => `<option value="${h.id}">${escapeHtml(h.symbol)} (${h.account === 'NISA' ? 'NISA' : '特定'} / 買値:¥${formatNumber(h.avgPrice, 1)} / ${h.shares}株)</option>`).join('');
+            } else {
+                noPresetMsg.classList.remove('hidden');
+                presetSelect.disabled = true;
+                presetSelect.innerHTML = '<option value="">-- 登録済み（保有中）の銘柄はありません --</option>';
+            }
+        }
+
+        // ==========================================
+        // タブ・モーダル・削除操作
+        // ==========================================
+        function switchTab(tabName) {
+            const activeStyles = {
+                holdings: 'tab-btn bg-emerald-600 text-white border border-emerald-600 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition',
+                history: 'tab-btn bg-slate-800 text-white border border-slate-800 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition',
+                dividends: 'tab-btn bg-indigo-600 text-white border border-indigo-600 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition',
+                simulator: 'tab-btn bg-amber-500 text-slate-950 border border-amber-500 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition'
+            };
+            const inactiveStyle = 'tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition';
+
+            ['holdings', 'history', 'dividends', 'simulator'].forEach(name => {
+                const view = document.getElementById(`view-${name}`);
+                const btn = document.getElementById(`tab-${name}`);
+                const badge = document.getElementById(`badge-${name}`);
+                if (name === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = activeStyles[name];
+                    if (badge) badge.className = 'bg-white/25 text-white text-[11px] px-1.5 py-0.2 rounded-full';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = inactiveStyle;
+                    if (badge) badge.className = 'bg-slate-100 text-slate-600 text-[11px] px-1.5 py-0.2 rounded-full';
+                }
+            });
+        }
+
+        function openBuyModal() {
+            openModal('buy-modal');
+        }
+
+        function openSettingsModal() {
+            if (typeof window.updatePauseButtonUI === 'function') {
+                window.updatePauseButtonUI();
+            }
+            const countEl = document.getElementById('settings-data-count');
+            if (countEl) {
+                countEl.textContent = `保有${holdings.length} / 売却${historyList.length} / 配当${dividendList.length}`;
+            }
+            openModal('settings-modal');
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function deleteHolding(id) {
+            showConfirm('保有データの削除', 'この保有銘柄データを削除しますか？（売却履歴には残りません）', () => {
+                holdings = holdings.filter(h => h.id !== id);
+                saveData();
+                renderAll();
+                showToast('保有データを削除しました');
+            });
+        }
+
+        function deleteHistory(id) {
+            showConfirm('売却履歴の削除', 'この売却履歴を削除しますか？（サマリーの確定損益からも除外されます）', () => {
+                historyList = historyList.filter(h => h.id !== id);
+                saveData();
+                renderAll();
+                showToast('売却履歴を削除しました');
+            });
+        }
+
+        // ==========================================
+        // 編集処理（保有銘柄・売却履歴・配当記録）
+        // ==========================================
+        function openEditHoldingModal(id) {
+            const item = holdings.find(h => h.id === id);
+            if (!item) return;
+            document.getElementById('edit-hold-id').value = item.id;
+            document.getElementById('edit-hold-first-date').value = item.firstBuyDate;
+            document.getElementById('edit-hold-latest-date').value = item.latestBuyDate;
+            document.getElementById('edit-hold-symbol').value = item.symbol;
+            document.getElementById('edit-hold-price').value = item.avgPrice;
+            document.getElementById('edit-hold-shares').value = item.shares;
+            for (const r of document.getElementsByName('edit-hold-account')) {
+                r.checked = (r.value === item.account);
+            }
+            openModal('edit-holding-modal');
+        }
+
+        function handleEditHoldingSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-hold-id').value;
+            const item = holdings.find(h => h.id === id);
+            if (!item) return;
+
+            item.firstBuyDate = document.getElementById('edit-hold-first-date').value;
+            item.latestBuyDate = document.getElementById('edit-hold-latest-date').value;
+            item.symbol = document.getElementById('edit-hold-symbol').value.trim();
+            item.account = document.querySelector('input[name="edit-hold-account"]:checked').value;
+            item.avgPrice = parseFloat(document.getElementById('edit-hold-price').value);
+            item.shares = parseInt(document.getElementById('edit-hold-shares').value, 10);
+
+            saveData();
+            closeModal('edit-holding-modal');
+            renderAll();
+            showToast('保有銘柄の情報を更新しました');
+        }
+
+        function openEditHistoryModal(id) {
+            const item = historyList.find(h => h.id === id);
+            if (!item) return;
+            document.getElementById('edit-hist-id').value = item.id;
+            document.getElementById('edit-hist-buy-date').value = item.buyDate;
+            document.getElementById('edit-hist-sell-date').value = item.sellDate;
+            document.getElementById('edit-hist-symbol').value = item.symbol;
+            document.getElementById('edit-hist-buy-price').value = item.buyPrice;
+            document.getElementById('edit-hist-sell-price').value = item.sellPrice;
+            document.getElementById('edit-hist-shares').value = item.shares;
+            for (const r of document.getElementsByName('edit-hist-account')) {
+                r.checked = (r.value === item.account);
+            }
+            openModal('edit-history-modal');
+        }
+
+        function handleEditHistorySubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-hist-id').value;
+            const item = historyList.find(h => h.id === id);
+            if (!item) return;
+
+            const buyPrice = parseFloat(document.getElementById('edit-hist-buy-price').value);
+            const sellPrice = parseFloat(document.getElementById('edit-hist-sell-price').value);
+            const shares = parseInt(document.getElementById('edit-hist-shares').value, 10);
+            const account = document.querySelector('input[name="edit-hist-account"]:checked').value;
+            const { grossProfit, netProfit } = calculateProfitAndNet(buyPrice, sellPrice, shares, account);
+
+            item.buyDate = document.getElementById('edit-hist-buy-date').value;
+            item.sellDate = document.getElementById('edit-hist-sell-date').value;
+            item.symbol = document.getElementById('edit-hist-symbol').value.trim();
+            item.account = account;
+            item.buyPrice = buyPrice;
+            item.sellPrice = sellPrice;
+            item.shares = shares;
+            item.grossProfit = grossProfit;
+            item.netProfit = netProfit;
+
+            saveData();
+            closeModal('edit-history-modal');
+            renderAll();
+            showToast('売却履歴を更新しました');
+        }
+
+        function openEditDividendModal(id) {
+            const item = dividendList.find(d => d.id === id);
+            if (!item) return;
+            document.getElementById('edit-div-id').value = item.id;
+            document.getElementById('edit-div-date').value = item.date;
+            document.getElementById('edit-div-symbol').value = item.symbol;
+            document.getElementById('edit-div-shares').value = item.shares || '';
+            document.getElementById('edit-div-gross').value = item.grossAmount;
+            for (const r of document.getElementsByName('edit-div-account')) {
+                r.checked = (r.value === item.account);
+            }
+            openModal('edit-dividend-modal');
+        }
+
+        function handleEditDividendSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-div-id').value;
+            const item = dividendList.find(d => d.id === id);
+            if (!item) return;
+
+            const account = document.querySelector('input[name="edit-div-account"]:checked').value;
+            const sharesVal = parseInt(document.getElementById('edit-div-shares').value, 10);
+            const gross = Math.round(parseFloat(document.getElementById('edit-div-gross').value));
+            const net = calculateDividendNet(gross, account);
+
+            item.date = document.getElementById('edit-div-date').value;
+            item.symbol = document.getElementById('edit-div-symbol').value.trim();
+            item.account = account;
+            item.shares = isNaN(sharesVal) ? null : sharesVal;
+            item.grossAmount = gross;
+            item.netAmount = net;
+
+            saveData();
+            closeModal('edit-dividend-modal');
+            renderAll();
+            showToast('配当記録を更新しました');
+        }
+
+        function deleteDividend(id) {
+            showConfirm('配当記録の削除', 'この配当金の記録を削除しますか？', () => {
+                dividendList = dividendList.filter(d => d.id !== id);
+                saveData();
+                renderAll();
+                showToast('配当記録を削除しました');
+            });
+        }
+
+        function confirmClearAll() {
+            showConfirm('全データのリセット', '保存されているすべての保有データ・売却履歴・配当記録を削除して初期化しますか？', () => {
+                holdings = [];
+                historyList = [];
+                dividendList = [];
+                saveData();
+                renderAll();
+                showToast('すべてのデータをリセットしました');
+            });
+        }
+
+        // ==========================================
+        // データ書き出し（バックアップ）＆ 読み込み（復元）
+        // ==========================================
+        function exportData() {
+            try {
+                const payload = {
+                    app: 'StockLog',
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    holdings,
+                    historyList,
+                    dividendList
+                };
+                const jsonStr = JSON.stringify(payload, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const dateStr = new Date().toISOString().split('T')[0];
+                a.href = url;
+                a.download = `stocklog_backup_${dateStr}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('バックアップファイルを書き出しました');
+            } catch (e) {
+                console.error('書き出しエラー:', e);
+                showToast('データの書き出しに失敗しました');
+            }
+        }
+
+        function importData(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || (!Array.isArray(parsed.holdings) && !Array.isArray(parsed.historyList) && !Array.isArray(parsed.dividendList))) {
+                        showToast('正しいバックアップファイルではありません');
+                        return;
+                    }
+                    holdings = Array.isArray(parsed.holdings) ? parsed.holdings : [];
+                    historyList = Array.isArray(parsed.historyList) ? parsed.historyList : [];
+                    dividendList = Array.isArray(parsed.dividendList) ? parsed.dividendList : [];
+                    saveData();
+                    renderAll();
+                    closeModal('settings-modal');
+                    showToast('バックアップからデータを復元しました');
+                } catch (err) {
+                    console.error('読み込みエラー:', err);
+                    showToast('ファイルの読み込みに失敗しました');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==========================================
+        // ユーティリティ
+        // ==========================================
+        function formatNumber(num, decimals = 0) {
+            if (isNaN(num)) return '0';
+            // 小数点以下が.0の場合は整数表示にする
+            const isInteger = Number.isInteger(num);
+            return num.toLocaleString('ja-JP', {
+                minimumFractionDigits: isInteger ? 0 : decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-message');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function showConfirm(title, desc, onOk) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.onclick = () => {
+                closeModal('confirm-modal');
+                onOk();
+            };
+            openModal('confirm-modal');
+        }
+    </script>
+</body>
+</html>

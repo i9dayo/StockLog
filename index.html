@@ -960,6 +960,7 @@
         import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         const CUSTOM_CONFIG_KEY = 'stocklog_custom_firebase_config_v1';
+        const UPDATED_AT_KEY = 'stocklog_updated_at_v1';
 
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyC-YY-Fiy44vdC00IkgZF_A5QsBLy4_2Ro",
@@ -1007,6 +1008,14 @@
         let isSyncPaused = false;
         let unsubscribeSnapshot = null;
         let unsubscribeAuth = null;
+        let cloudPushTimer = null;
+        let localUpdatedAt = Number(localStorage.getItem(UPDATED_AT_KEY)) || 0;
+
+        window.getLocalUpdatedAt = () => localUpdatedAt;
+        window.setLocalUpdatedAt = (ts) => {
+            localUpdatedAt = Number(ts) || Date.now();
+            try { localStorage.setItem(UPDATED_AT_KEY, String(localUpdatedAt)); } catch (e) {}
+        };
 
         function updatePauseButtonUI() {
             const btn = document.getElementById('toggle-sync-pause-btn');
@@ -1098,17 +1107,25 @@
                 if (isSyncPaused || !currentUser) return;
                 if (snapshot.exists()) {
                     const data = snapshot.data();
-                    isRemoteUpdate = true;
-                    window.applySyncedData(
-                        data.holdings || [],
-                        data.historyList || [],
-                        data.dividendList || []
-                    );
-                    isRemoteUpdate = false;
-                    updateLastSyncTime();
-                    setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                    const remoteUpdated = Number(data.updatedAt) || 0;
+                    if (remoteUpdated > localUpdatedAt) {
+                        isRemoteUpdate = true;
+                        window.applySyncedData(
+                            data.holdings || [],
+                            data.historyList || [],
+                            data.dividendList || [],
+                            remoteUpdated
+                        );
+                        isRemoteUpdate = false;
+                        updateLastSyncTime();
+                        setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                    } else if (localUpdatedAt > remoteUpdated) {
+                        window.scheduleCloudPush();
+                    } else {
+                        setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                    }
                 } else {
-                    window.pushDataToCloud();
+                    window.scheduleCloudPush();
                 }
             }, (err) => {
                 console.error('同期監視エラー:', err);
@@ -1172,6 +1189,7 @@
                     unsubscribeSnapshot();
                     unsubscribeSnapshot = null;
                 }
+                clearTimeout(cloudPushTimer);
                 setSyncBadge('同期停止中', 'text-amber-600', 'fa-pause-circle', 'bg-amber-100 text-amber-700 border-amber-200');
                 showToast('同期を一時停止しました');
             } else {
@@ -1182,9 +1200,18 @@
                 }
                 setSyncBadge('同期再開中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
                 startSnapshotListener(currentUser);
-                await window.pushDataToCloud();
+                window.scheduleCloudPush();
                 showToast('同期を再開しました');
             }
+        };
+
+        window.scheduleCloudPush = function() {
+            if (!currentUser || isRemoteUpdate || isSyncPaused) return;
+            setSyncBadge('保存待ち...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+            clearTimeout(cloudPushTimer);
+            cloudPushTimer = setTimeout(() => {
+                window.pushDataToCloud();
+            }, 450);
         };
 
         window.pushDataToCloud = async function() {
@@ -1192,12 +1219,13 @@
             try {
                 setSyncBadge('同期中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
                 const docRef = doc(db, 'users', currentUser.uid, 'stocklog', 'data');
+                const ts = localUpdatedAt || Date.now();
                 await setDoc(docRef, {
                     holdings: window.getHoldingsData(),
                     historyList: window.getHistoryData(),
                     dividendList: window.getDividendData(),
                     email: currentUser.email || '',
-                    updatedAt: Date.now()
+                    updatedAt: ts
                 });
                 updateLastSyncTime();
                 setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
@@ -1222,7 +1250,8 @@
                     window.applySyncedData(
                         data.holdings || [],
                         data.historyList || [],
-                        data.dividendList || []
+                        data.dividendList || [],
+                        Number(data.updatedAt) || Date.now()
                     );
                     isRemoteUpdate = false;
                     updateLastSyncTime();
@@ -1423,10 +1452,16 @@
 
         function saveData() {
             try {
+                const now = Date.now();
+                if (typeof window.setLocalUpdatedAt === 'function') {
+                    window.setLocalUpdatedAt(now);
+                }
                 localStorage.setItem(STORAGE_KEY_HOLDINGS, JSON.stringify(holdings));
                 localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyList));
                 localStorage.setItem(STORAGE_KEY_DIVIDENDS, JSON.stringify(dividendList));
-                if (typeof window.pushDataToCloud === 'function') {
+                if (typeof window.scheduleCloudPush === 'function') {
+                    window.scheduleCloudPush();
+                } else if (typeof window.pushDataToCloud === 'function') {
                     window.pushDataToCloud();
                 }
             } catch (e) {
@@ -1437,7 +1472,7 @@
         window.getHoldingsData = () => holdings;
         window.getHistoryData = () => historyList;
         window.getDividendData = () => dividendList;
-        window.applySyncedData = (newHoldings, newHistory, newDividends) => {
+        window.applySyncedData = (newHoldings, newHistory, newDividends, remoteUpdatedAt) => {
             holdings = Array.isArray(newHoldings) ? newHoldings : [];
             historyList = Array.isArray(newHistory) ? newHistory : [];
             dividendList = Array.isArray(newDividends) ? newDividends : [];
@@ -1445,6 +1480,9 @@
                 localStorage.setItem(STORAGE_KEY_HOLDINGS, JSON.stringify(holdings));
                 localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyList));
                 localStorage.setItem(STORAGE_KEY_DIVIDENDS, JSON.stringify(dividendList));
+                if (remoteUpdatedAt && typeof window.setLocalUpdatedAt === 'function') {
+                    window.setLocalUpdatedAt(remoteUpdatedAt);
+                }
             } catch (e) {}
             renderAll();
         };

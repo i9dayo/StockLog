@@ -1744,6 +1744,8 @@
 
             if (!name || isNaN(gross) || gross <= 0) return;
 
+            const net = calculateDividendNet(gross, account);
+
             dividendList.unshift({
                 id: 'div_' + Date.now(),
                 date: date,

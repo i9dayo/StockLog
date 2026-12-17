@@ -406,12 +406,18 @@
                     <input type="date" id="buy-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
-                    <input type="text" id="buy-symbol" list="existing-symbols" placeholder="例: トヨタ自動車 / 7203" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名</label>
+                        <input type="text" id="buy-symbol" list="existing-symbols" placeholder="例: トヨタ自動車" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">コード</label>
+                        <input type="text" id="buy-code" placeholder="7203" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
                     <datalist id="existing-symbols"></datalist>
-                    <p class="text-[11px] text-slate-400 mt-1">※保有中と同じ銘柄・口座を入力すると自動で平均買値になります。</p>
                 </div>
+                <p class="text-[11px] text-slate-400 -mt-2">※保有中と同じ銘柄・口座を入力すると自動で平均買値になります。</p>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
@@ -537,9 +543,15 @@
                     <input type="date" id="div-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
-                    <input type="text" id="div-symbol" list="existing-symbols" placeholder="例: 三菱UFJ (8306)" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名</label>
+                        <input type="text" id="div-symbol" list="existing-symbols" placeholder="例: 三菱UFJ" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">コード</label>
+                        <input type="text" id="div-code" placeholder="8306" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
                 </div>
 
                 <div>
@@ -625,9 +637,15 @@
                         <input type="date" id="edit-hold-latest-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
-                    <input type="text" id="edit-hold-symbol" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名</label>
+                        <input type="text" id="edit-hold-symbol" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">コード</label>
+                        <input type="text" id="edit-hold-code" placeholder="7203" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
@@ -679,9 +697,15 @@
                         <input type="date" id="edit-hist-sell-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
-                    <input type="text" id="edit-hist-symbol" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名</label>
+                        <input type="text" id="edit-hist-symbol" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">コード</label>
+                        <input type="text" id="edit-hist-code" placeholder="7203" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
@@ -912,9 +936,15 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">受取日（入金日）</label>
                     <input type="date" id="edit-div-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名 / コード</label>
-                    <input type="text" id="edit-div-symbol" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">銘柄名</label>
+                        <input type="text" id="edit-div-symbol" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">コード</label>
+                        <input type="text" id="edit-div-code" placeholder="8306" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
@@ -1515,12 +1545,14 @@
         function handleBuySubmit(e) {
             e.preventDefault();
             const buyDate = document.getElementById('buy-date').value;
-            const symbol = document.getElementById('buy-symbol').value.trim();
+            const name = document.getElementById('buy-symbol').value.trim();
+            const code = (document.getElementById('buy-code')?.value || '').trim();
+            const symbol = code ? `${name} (${code})` : name;
             const account = document.querySelector('input[name="buy-account"]:checked').value;
             const price = parseFloat(document.getElementById('buy-price').value);
             const shares = parseInt(document.getElementById('buy-shares').value, 10);
 
-            if (!symbol || isNaN(price) || isNaN(shares) || shares <= 0) return;
+            if (!name || isNaN(price) || isNaN(shares) || shares <= 0) return;
 
             const existingIndex = holdings.findIndex(
                 item => item.symbol.toLowerCase() === symbol.toLowerCase() && item.account === account
@@ -1677,7 +1709,9 @@
             if (holdingId) {
                 const item = holdings.find(h => h.id === holdingId);
                 if (item) {
-                    document.getElementById('div-symbol').value = item.symbol;
+                    const { name, code } = splitSymbolAndCode(item.symbol);
+                    document.getElementById('div-symbol').value = name;
+                    if (document.getElementById('div-code')) document.getElementById('div-code').value = code;
                     document.getElementById('div-shares').value = item.shares;
                     const radios = document.getElementsByName('div-account');
                     for (const r of radios) {
@@ -1716,14 +1750,14 @@
         function handleDividendSubmit(e) {
             e.preventDefault();
             const date = document.getElementById('div-date').value;
-            const symbol = document.getElementById('div-symbol').value.trim();
+            const name = document.getElementById('div-symbol').value.trim();
+            const code = (document.getElementById('div-code')?.value || '').trim();
+            const symbol = code ? `${name} (${code})` : name;
             const account = document.querySelector('input[name="div-account"]:checked').value;
             const sharesVal = parseInt(document.getElementById('div-shares').value, 10);
             const gross = Math.round(parseFloat(document.getElementById('div-gross').value));
 
-            if (!symbol || isNaN(gross) || gross <= 0) return;
-
-            const net = calculateDividendNet(gross, account);
+            if (!name || isNaN(gross) || gross <= 0) return;
 
             dividendList.unshift({
                 id: 'div_' + Date.now(),
@@ -2083,10 +2117,12 @@
         function openEditHoldingModal(id) {
             const item = holdings.find(h => h.id === id);
             if (!item) return;
+            const { name, code } = splitSymbolAndCode(item.symbol);
             document.getElementById('edit-hold-id').value = item.id;
             document.getElementById('edit-hold-first-date').value = item.firstBuyDate;
             document.getElementById('edit-hold-latest-date').value = item.latestBuyDate;
-            document.getElementById('edit-hold-symbol').value = item.symbol;
+            document.getElementById('edit-hold-symbol').value = name;
+            if (document.getElementById('edit-hold-code')) document.getElementById('edit-hold-code').value = code;
             document.getElementById('edit-hold-price').value = item.avgPrice;
             document.getElementById('edit-hold-shares').value = item.shares;
             for (const r of document.getElementsByName('edit-hold-account')) {
@@ -2101,9 +2137,11 @@
             const item = holdings.find(h => h.id === id);
             if (!item) return;
 
+            const name = document.getElementById('edit-hold-symbol').value.trim();
+            const code = (document.getElementById('edit-hold-code')?.value || '').trim();
             item.firstBuyDate = document.getElementById('edit-hold-first-date').value;
             item.latestBuyDate = document.getElementById('edit-hold-latest-date').value;
-            item.symbol = document.getElementById('edit-hold-symbol').value.trim();
+            item.symbol = code ? `${name} (${code})` : name;
             item.account = document.querySelector('input[name="edit-hold-account"]:checked').value;
             item.avgPrice = parseFloat(document.getElementById('edit-hold-price').value);
             item.shares = parseInt(document.getElementById('edit-hold-shares').value, 10);
@@ -2117,10 +2155,12 @@
         function openEditHistoryModal(id) {
             const item = historyList.find(h => h.id === id);
             if (!item) return;
+            const { name, code } = splitSymbolAndCode(item.symbol);
             document.getElementById('edit-hist-id').value = item.id;
             document.getElementById('edit-hist-buy-date').value = item.buyDate;
             document.getElementById('edit-hist-sell-date').value = item.sellDate;
-            document.getElementById('edit-hist-symbol').value = item.symbol;
+            document.getElementById('edit-hist-symbol').value = name;
+            if (document.getElementById('edit-hist-code')) document.getElementById('edit-hist-code').value = code;
             document.getElementById('edit-hist-buy-price').value = item.buyPrice;
             document.getElementById('edit-hist-sell-price').value = item.sellPrice;
             document.getElementById('edit-hist-shares').value = item.shares;
@@ -2136,6 +2176,8 @@
             const item = historyList.find(h => h.id === id);
             if (!item) return;
 
+            const name = document.getElementById('edit-hist-symbol').value.trim();
+            const code = (document.getElementById('edit-hist-code')?.value || '').trim();
             const buyPrice = parseFloat(document.getElementById('edit-hist-buy-price').value);
             const sellPrice = parseFloat(document.getElementById('edit-hist-sell-price').value);
             const shares = parseInt(document.getElementById('edit-hist-shares').value, 10);
@@ -2144,7 +2186,7 @@
 
             item.buyDate = document.getElementById('edit-hist-buy-date').value;
             item.sellDate = document.getElementById('edit-hist-sell-date').value;
-            item.symbol = document.getElementById('edit-hist-symbol').value.trim();
+            item.symbol = code ? `${name} (${code})` : name;
             item.account = account;
             item.buyPrice = buyPrice;
             item.sellPrice = sellPrice;
@@ -2161,9 +2203,11 @@
         function openEditDividendModal(id) {
             const item = dividendList.find(d => d.id === id);
             if (!item) return;
+            const { name, code } = splitSymbolAndCode(item.symbol);
             document.getElementById('edit-div-id').value = item.id;
             document.getElementById('edit-div-date').value = item.date;
-            document.getElementById('edit-div-symbol').value = item.symbol;
+            document.getElementById('edit-div-symbol').value = name;
+            if (document.getElementById('edit-div-code')) document.getElementById('edit-div-code').value = code;
             document.getElementById('edit-div-shares').value = item.shares || '';
             document.getElementById('edit-div-gross').value = item.grossAmount;
             for (const r of document.getElementsByName('edit-div-account')) {
@@ -2178,13 +2222,15 @@
             const item = dividendList.find(d => d.id === id);
             if (!item) return;
 
+            const name = document.getElementById('edit-div-symbol').value.trim();
+            const code = (document.getElementById('edit-div-code')?.value || '').trim();
             const account = document.querySelector('input[name="edit-div-account"]:checked').value;
             const sharesVal = parseInt(document.getElementById('edit-div-shares').value, 10);
             const gross = Math.round(parseFloat(document.getElementById('edit-div-gross').value));
             const net = calculateDividendNet(gross, account);
 
             item.date = document.getElementById('edit-div-date').value;
-            item.symbol = document.getElementById('edit-div-symbol').value.trim();
+            item.symbol = code ? `${name} (${code})` : name;
             item.account = account;
             item.shares = isNaN(sharesVal) ? null : sharesVal;
             item.grossAmount = gross;
@@ -2280,6 +2326,15 @@
         // ==========================================
         // ユーティリティ
         // ==========================================
+        function splitSymbolAndCode(fullSymbol) {
+            const s = String(fullSymbol || '').trim();
+            const m = s.match(/^(.+?)\s*[\(（\/]\s*([0-9A-Za-z.-]+)\s*[\)）]?$/);
+            if (m) {
+                return { name: m[1].trim(), code: m[2].trim() };
+            }
+            return { name: s, code: '' };
+        }
+
         function calculateProfitAndNet(buyPrice, sellPrice, shares, accountType) {
             if (!shares || shares <= 0) return { grossProfit: 0, netProfit: 0 };
             const grossProfit = Math.round((sellPrice - buyPrice) * shares);

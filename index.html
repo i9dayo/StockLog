@@ -2,8 +2,13 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>株式ポートフォリオ＆損益管理アプリ</title>
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="StockLog">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22StockLog%20%E6%A0%AA%E5%BC%8F%E7%AE%A1%E7%90%86%22%2C%22short_name%22%3A%22StockLog%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D">
     <!-- Tailwind CSSの読み込み -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts (Inter & Noto Sans JP) -->
@@ -333,7 +338,7 @@
                             <button type="button" onclick="setTargetNet(10000)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded transition">+1万円</button>
                             <button type="button" onclick="setTargetNet(50000)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded transition">+5万円</button>
                             <button type="button" onclick="setTargetNet(100000)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded transition">+10万円</button>
-                            <button type="button" onclick="setTargetNet(0, true)" class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1 ml-auto">クリア</button>
+                            <button type="button" onclick="setTargetNet(0, true)" class="text-xs text-slate-400 hover:text-slate-600 px-2.5 py-1 ml-auto">クリア</button>
                         </div>
                     </div>
 
@@ -974,10 +979,18 @@
             appId: "1:2927615110:web:a231eb2684c3caa3230507"
         };
 
+        function isWebOriginSupportedForAuth() {
+            const proto = window.location.protocol;
+            return proto === 'https:' || proto === 'http:';
+        }
+
         function getActiveFirebaseConfig() {
             try {
                 const raw = localStorage.getItem(CUSTOM_CONFIG_KEY);
-                if (raw) {
+                if (raw !== null) {
+                    if (raw.trim() === '') {
+                        return null;
+                    }
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.apiKey && parsed.projectId) {
                         return parsed;
@@ -990,7 +1003,8 @@
         function syncConfigTextarea() {
             const ta = document.getElementById('firebase-config-input');
             if (ta) {
-                ta.value = JSON.stringify(getActiveFirebaseConfig(), null, 2);
+                const active = getActiveFirebaseConfig();
+                ta.value = active ? JSON.stringify(active, null, 2) : '';
             }
         }
         window.syncConfigTextarea = syncConfigTextarea;
@@ -999,6 +1013,7 @@
         let db = null;
         let auth = null;
         const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
 
         let currentUser = null;
         let isRemoteUpdate = false;
@@ -1010,10 +1025,10 @@
             const btn = document.getElementById('toggle-sync-pause-btn');
             if (!btn) return;
             if (isSyncPaused) {
-                btn.className = 'py-2 px-3 text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap';
+                btn.className = 'py-1.5 px-2.5 text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap';
                 btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>再開</span>';
             } else {
-                btn.className = 'py-2 px-3 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap';
+                btn.className = 'py-1.5 px-2.5 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap';
                 btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>一時停止</span>';
             }
         }
@@ -1056,10 +1071,16 @@
                     menuBadge.textContent = '未ログイン';
                 }
                 if (menuSub) {
-                    menuSub.textContent = 'Googleアカウントでデータをリアルタイム共有';
+                    menuSub.textContent = isWebOriginSupportedForAuth()
+                        ? 'Googleアカウントでデータをリアルタイム共有'
+                        : 'https:// のURL（GitHub Pages等）から開くとログインできます';
                 }
                 if (nameEl) nameEl.textContent = 'ログインしていません';
-                if (emailEl) emailEl.textContent = '同じGoogleアカウントでサインインすると同期されます';
+                if (emailEl) {
+                    emailEl.textContent = isWebOriginSupportedForAuth()
+                        ? '同じGoogleアカウントでサインインすると同期されます'
+                        : '※現在ローカル/content://から開かれているためログイン不可（https://から開いてください）';
+                }
                 if (signInBtn) signInBtn.classList.remove('hidden');
                 if (signOutBtn) signOutBtn.classList.add('hidden');
             }
@@ -1075,11 +1096,6 @@
             if (headerBadge) {
                 headerBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold border shadow-sm hover:opacity-90 transition whitespace-nowrap ${headerPillClass}`;
                 headerBadge.innerHTML = `<i class="fa-solid ${iconClass}"></i> <span>${text}</span>`;
-            }
-            const settingsBadge = document.getElementById('settings-sync-badge');
-            if (settingsBadge) {
-                settingsBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${headerPillClass}`;
-                settingsBadge.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${text}`;
             }
         }
 
@@ -1097,7 +1113,6 @@
             }
             if (!user || isSyncPaused) return;
 
-            // Googleアカウントごとの専用ドキュメント（users/{uid}/stocklog/data）
             const docRef = doc(db, 'users', user.uid, 'stocklog', 'data');
             unsubscribeSnapshot = onSnapshot(docRef, (snapshot) => {
                 if (isSyncPaused || !currentUser) return;
@@ -1113,7 +1128,6 @@
                     updateLastSyncTime();
                     setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
                 } else {
-                    // クラウドにまだデータがない場合は、現在の端末データを初回アップロード
                     window.pushDataToCloud();
                 }
             }, (err) => {
@@ -1123,32 +1137,37 @@
         }
 
         window.signInWithGoogle = async function() {
+            if (!isWebOriginSupportedForAuth()) {
+                showToast('content:// やローカルファイルからはログインできません。https:// のURLから開いてください');
+                return;
+            }
             try {
                 if (!auth) {
                     await initFirebaseServices();
                 }
-                setSyncBadge('ログイン中...', 'text-blue-600', 'fa-spinner fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
-                // モバイルブラウザやアプリ内ブラウザではリダイレクト認証の方が止まりにくい
-                const isMobileOrStandalone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-                if (isMobileOrStandalone) {
-                    await signInWithRedirect(auth, provider);
-                } else {
-                    await signInWithPopup(auth, provider);
-                    showToast('Googleログインが完了しました');
+                if (!auth) {
+                    showToast('Firebase設定が空です。設定を保存して接続してください');
+                    return;
                 }
+                setSyncBadge('ログイン中...', 'text-blue-600', 'fa-spinner fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                showToast('Googleログイン画面を開いています...');
+                await signInWithPopup(auth, provider);
+                showToast('Googleログインが完了しました');
             } catch (err) {
-                if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+                console.error('Googleログインエラー:', err);
+                const code = err && err.code ? err.code : '';
+                if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/cancelled-popup-request') {
                     try {
+                        showToast('リダイレクト画面に切り替えます...');
                         await signInWithRedirect(auth, provider);
                         return;
                     } catch (redirErr) {
                         err = redirErr;
                     }
                 }
-                console.error('Googleログインエラー:', err);
                 setSyncBadge('未ログイン', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
                 const codeMsg = err && err.code ? ` (${err.code})` : '';
-                showToast(`ログインエラー${codeMsg}：FirebaseのGoogle認証と承認ドメインをご確認ください`);
+                showToast(`ログインできませんでした${codeMsg}`);
             }
         };
 
@@ -1210,19 +1229,6 @@
             }
         };
 
-        window.manualSyncNow = async function() {
-            if (isSyncPaused) {
-                showToast('同期が一時停止中です。先に「再開」を押してください');
-                return;
-            }
-            if (!currentUser) {
-                showToast('先にGoogleログインしてください');
-                return;
-            }
-            await window.pushDataToCloud();
-            showToast('Googleアカウントのクラウドと同期しました');
-        };
-
         window.pullFromCloudNow = async function() {
             if (!currentUser) {
                 showToast('先にGoogleログインしてください');
@@ -1258,8 +1264,20 @@
         window.saveFirebaseConfigFromUI = async function() {
             const ta = document.getElementById('firebase-config-input');
             if (!ta) return;
+            const trimmed = ta.value.trim();
+            if (!trimmed) {
+                localStorage.setItem(CUSTOM_CONFIG_KEY, '');
+                app = null;
+                db = null;
+                auth = null;
+                currentUser = null;
+                updateAccountUI(null);
+                setSyncBadge('未設定', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+                showToast('Firebase設定を解除しました');
+                return;
+            }
             try {
-                const parsed = JSON.parse(ta.value);
+                const parsed = JSON.parse(trimmed);
                 if (!parsed || typeof parsed !== 'object' || !parsed.apiKey || !parsed.projectId) {
                     showToast('apiKey と projectId を含む正しいJSON形式で入力してください');
                     return;
@@ -1274,10 +1292,29 @@
         };
 
         window.resetFirebaseConfigToDefault = async function() {
-            localStorage.removeItem(CUSTOM_CONFIG_KEY);
-            syncConfigTextarea();
-            await initFirebaseServices();
-            showToast('デフォルトのFirebase設定に戻しました');
+            localStorage.setItem(CUSTOM_CONFIG_KEY, '');
+            const ta = document.getElementById('firebase-config-input');
+            if (ta) ta.value = '';
+            if (unsubscribeSnapshot) {
+                unsubscribeSnapshot();
+                unsubscribeSnapshot = null;
+            }
+            if (unsubscribeAuth) {
+                unsubscribeAuth();
+                unsubscribeAuth = null;
+            }
+            for (const existingApp of getApps()) {
+                try {
+                    await deleteApp(existingApp);
+                } catch (e) {}
+            }
+            app = null;
+            db = null;
+            auth = null;
+            currentUser = null;
+            updateAccountUI(null);
+            setSyncBadge('未設定', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+            showToast('Firebase設定を解除しました');
         };
 
         async function initFirebaseServices() {
@@ -1296,9 +1333,25 @@
             }
 
             const cfg = getActiveFirebaseConfig();
+            if (!cfg) {
+                app = null;
+                db = null;
+                auth = null;
+                currentUser = null;
+                updateAccountUI(null);
+                setSyncBadge('未設定', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+                return;
+            }
+
             app = initializeApp(cfg);
             db = getFirestore(app);
             auth = getAuth(app);
+
+            if (!isWebOriginSupportedForAuth()) {
+                updateAccountUI(null);
+                setSyncBadge('ローカル表示中', 'text-amber-600', 'fa-triangle-exclamation', 'bg-amber-100 text-amber-800 border-amber-200');
+                return;
+            }
 
             getRedirectResult(auth).then((result) => {
                 if (result && result.user) {
@@ -1469,13 +1522,11 @@
 
             if (!symbol || isNaN(price) || isNaN(shares) || shares <= 0) return;
 
-            // 同じ銘柄名 かつ 同じ口座区分が既に保有中にあるか検索
             const existingIndex = holdings.findIndex(
                 item => item.symbol.toLowerCase() === symbol.toLowerCase() && item.account === account
             );
 
             if (existingIndex !== -1) {
-                // 【買い増し】移動平均法で取得単価を再計算
                 const existing = holdings[existingIndex];
                 const totalOldCost = existing.avgPrice * existing.shares;
                 const totalNewCost = price * shares;
@@ -1484,10 +1535,9 @@
 
                 existing.shares = combinedShares;
                 existing.avgPrice = newAvgPrice;
-                existing.latestBuyDate = buyDate; // 最新買い付け日を更新
+                existing.latestBuyDate = buyDate;
                 showToast(`${symbol} を買い増ししました（平均買値: ¥${formatNumber(newAvgPrice, 1)}）`);
             } else {
-                // 【新規買い付け】
                 holdings.push({
                     id: 'hold_' + Date.now(),
                     firstBuyDate: buyDate,
@@ -1531,7 +1581,7 @@
 
             const sharesInput = document.getElementById('sell-shares');
             sharesInput.max = item.shares;
-            sharesInput.value = item.shares; // デフォルトは全株
+            sharesInput.value = item.shares;
 
             document.getElementById('sell-price').value = '';
             document.getElementById('sell-date').value = new Date().toISOString().split('T')[0];
@@ -1589,10 +1639,8 @@
                 return;
             }
 
-            // 利益と手取りを計算
             const { grossProfit, netProfit } = calculateProfitAndNet(item.avgPrice, sellPrice, sellShares, item.account);
 
-            // 売却履歴に追加
             historyList.unshift({
                 id: 'hist_' + Date.now(),
                 buyDate: item.firstBuyDate,
@@ -1606,7 +1654,6 @@
                 netProfit: netProfit
             });
 
-            // 保有株数の更新（一部売却なら残し、全部売却なら削除）
             if (sellShares === item.shares) {
                 holdings.splice(itemIndex, 1);
                 showToast(`${item.symbol} を全株売却しました`);
@@ -1627,7 +1674,6 @@
             document.getElementById('dividend-form').reset();
             document.getElementById('div-date').value = new Date().toISOString().split('T')[0];
 
-            // 保有銘柄から直接押された場合は自動セット
             if (holdingId) {
                 const item = holdings.find(h => h.id === holdingId);
                 if (item) {
@@ -1728,14 +1774,11 @@
                 return;
             }
 
-            // 必要な税引前利益を計算
             let requiredGross = targetNet;
             if (account === 'TOKUTEI' && targetNet > 0) {
-                // 手取り = 利益 * (1 - 0.20315) より逆算
                 requiredGross = targetNet / (1 - TAX_RATE);
             }
 
-            // 必要な売値（1株あたり） = 買値 + (必要利益 / 株数)
             const requiredSellPrice = buyPrice + (requiredGross / shares);
             const priceDiff = requiredSellPrice - buyPrice;
             const percentDiff = buyPrice > 0 ? (priceDiff / buyPrice) * 100 : 0;
@@ -1759,12 +1802,10 @@
         }
 
         function renderSummary() {
-            // 保有総額（取得ベース）
             const holdingTotal = holdings.reduce((sum, item) => sum + (item.avgPrice * item.shares), 0);
             document.getElementById('summary-holding-total').textContent = `¥${formatNumber(Math.round(holdingTotal))}`;
             document.getElementById('summary-holding-count').textContent = `${holdings.length}銘柄 保有中`;
 
-            // 売却確定利益（税引前）＆ 売却確定手取り（税引後）
             const totalGross = historyList.reduce((sum, item) => sum + item.grossProfit, 0);
             const totalNet = historyList.reduce((sum, item) => sum + item.netProfit, 0);
 
@@ -1772,21 +1813,18 @@
 
             const netEl = document.getElementById('summary-net-profit');
             netEl.textContent = `${totalNet >= 0 ? '' : '-'}¥${formatNumber(Math.abs(totalNet))}`;
-            netEl.className = `text-2xl font-bold mt-1 tabular-nums ${totalNet >= 0 ? 'text-slate-800' : 'text-rose-600'}`;
+            netEl.className = `text-lg sm:text-2xl font-bold mt-1 tabular-nums truncate ${totalNet >= 0 ? 'text-slate-800' : 'text-rose-600'}`;
 
-            // 配当金合計
             const divGross = dividendList.reduce((sum, item) => sum + item.grossAmount, 0);
             const divNet = dividendList.reduce((sum, item) => sum + item.netAmount, 0);
             document.getElementById('summary-dividend-net').textContent = `¥${formatNumber(divNet)}`;
             document.getElementById('summary-dividend-gross').textContent = `税引前配当: ¥${formatNumber(divGross)}`;
 
-            // トータル確定手取り（売却手取り + 配当手取り）
             const grandTotalNet = totalNet + divNet;
             const totalNetEl = document.getElementById('summary-total-net');
             totalNetEl.textContent = `${grandTotalNet >= 0 ? '' : '-'}¥${formatNumber(Math.abs(grandTotalNet))}`;
-            totalNetEl.className = `text-2xl font-bold mt-1 tabular-nums ${grandTotalNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+            totalNetEl.className = `text-lg sm:text-2xl font-bold mt-1 tabular-nums truncate ${grandTotalNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
 
-            // バッジ更新
             document.getElementById('badge-holdings').textContent = holdings.length;
             document.getElementById('badge-history').textContent = historyList.length;
             document.getElementById('badge-dividends').textContent = dividendList.length;
@@ -1935,12 +1973,10 @@
         }
 
         function updateDatalistAndPresets() {
-            // 買い増し時の入力補完候補
             const datalist = document.getElementById('existing-symbols');
             const uniqueSymbols = [...new Set(holdings.map(h => h.symbol))];
             datalist.innerHTML = uniqueSymbols.map(s => `<option value="${escapeHtml(s)}">`).join('');
 
-            // シミュレーターの保有銘柄読み込みプルダウン
             const presetSelect = document.getElementById('sim-preset-select');
             const noPresetMsg = document.getElementById('sim-no-preset-msg');
             if (holdings.length > 0) {
@@ -2257,7 +2293,6 @@
 
         function formatNumber(num, decimals = 0) {
             if (isNaN(num)) return '0';
-            // 小数点以下が.0の場合は整数表示にする
             const isInteger = Number.isInteger(num);
             return num.toLocaleString('ja-JP', {
                 minimumFractionDigits: isInteger ? 0 : decimals,

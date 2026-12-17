@@ -48,13 +48,13 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <!-- おうち在庫管理風：同期状態バッジ -->
-                <button type="button" onclick="openSettingsModal()" id="header-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200 shadow-sm hover:opacity-90 transition whitespace-nowrap">
-                    <i class="fa-solid fa-cloud"></i>
-                    <span id="header-sync-text">準備中</span>
+                <!-- 同期状態・Googleアカウントバッジ -->
+                <button type="button" onclick="openSettingsModal()" id="header-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 shadow-sm hover:opacity-90 transition whitespace-nowrap">
+                    <i class="fa-brands fa-google text-emerald-400"></i>
+                    <span id="header-sync-text">未ログイン</span>
                 </button>
                 <!-- 設定（歯車）ボタン -->
-                <button type="button" onclick="openSettingsModal()" title="設定・同期管理" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition shrink-0">
+                <button type="button" onclick="openSettingsModal()" title="設定・Googleアカウント同期" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition shrink-0">
                     <i class="fa-solid fa-gear text-sm"></i>
                 </button>
                 <!-- 買い付け登録ボタン -->
@@ -67,6 +67,21 @@
 
     <!-- メインコンテンツ -->
     <main class="flex-grow max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
+
+        <!-- Googleログイン案内バナー（未ログイン時に表示） -->
+        <section id="google-login-banner" class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <div class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+                    <i class="fa-solid fa-mobile-screen-button"></i> Pixel ＆ iPad 同期
+                </div>
+                <h2 class="text-sm sm:text-base font-bold">Googleログインで端末ごとにデータを共有</h2>
+                <p class="text-xs text-slate-300">同じGoogleアカウントでサインインすると、PixelとiPadで保有銘柄・売却履歴・配当記録がリアルタイム同期されます。</p>
+            </div>
+            <button type="button" onclick="signInWithGoogle()" class="w-full sm:w-auto shrink-0 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center gap-2 whitespace-nowrap">
+                <i class="fa-brands fa-google text-rose-500"></i>
+                <span>Googleでログイン</span>
+            </button>
+        </section>
 
         <!-- サマリーカード（資産・損益状況：スマホでも2列×2段でコンパクト表示） -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
@@ -377,11 +392,11 @@
     <footer class="bg-white border-t border-slate-200 mt-12 py-4 px-4">
         <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
             <div class="flex items-center gap-2">
-                <span id="sync-status" class="inline-flex items-center gap-1.5 text-emerald-600 font-medium">
-                    <i class="fa-solid fa-cloud-arrow-up"></i> 同期準備中...
+                <span id="sync-status" class="inline-flex items-center gap-1.5 text-slate-500 font-medium">
+                    <i class="fa-brands fa-google"></i> Googleログイン待機中...
                 </span>
                 <span class="hidden sm:inline text-slate-300">|</span>
-                <span class="hidden sm:inline">複数端末で自動同期されます</span>
+                <span class="hidden sm:inline">同じGoogleアカウントでPixel・iPadと共有</span>
             </div>
             <div class="flex items-center gap-4">
                 <button onclick="exportData()" class="hover:text-slate-800 underline">データを書き出し</button>
@@ -776,22 +791,44 @@
         </div>
     </div>
 
-    <!-- モーダル7: 設定＆同期管理 -->
+    <!-- モーダル7: 設定＆Googleアカウント同期管理 -->
     <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
             <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
                 <h3 class="font-bold text-base flex items-center gap-2">
-                    <i class="fa-solid fa-gear text-emerald-400"></i> 設定・同期管理
+                    <i class="fa-solid fa-gear text-emerald-400"></i> 設定・Google同期管理
                 </h3>
                 <button onclick="closeModal('settings-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-5 space-y-5">
+                <!-- Googleアカウントカード -->
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                            <i class="fa-brands fa-google text-rose-500"></i> Googleアカウント共有
+                        </span>
+                        <span id="account-status-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">未ログイン</span>
+                    </div>
+                    <div id="account-info-box" class="text-xs text-slate-600 space-y-0.5">
+                        <div class="font-medium text-slate-800" id="account-display-name">ログインしていません</div>
+                        <div class="text-[11px] text-slate-500 truncate" id="account-email">PixelとiPadで同じGoogleアカウントを使うと同期できます</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" id="google-signin-btn" onclick="signInWithGoogle()" class="flex-1 py-2 px-3 text-xs font-bold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-brands fa-google text-rose-500"></i> Googleでログイン
+                        </button>
+                        <button type="button" id="google-signout-btn" onclick="signOutGoogle()" class="hidden py-2 px-3 text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition">
+                            ログアウト
+                        </button>
+                    </div>
+                </div>
+
                 <!-- 同期ステータスカード -->
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold text-slate-700">現在の同期状態</span>
-                        <span id="settings-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
-                            <i class="fa-solid fa-cloud"></i> 準備中
+                        <span id="settings-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                            <i class="fa-brands fa-google"></i> 未ログイン
                         </span>
                     </div>
                     <div class="text-xs text-slate-500 space-y-1">
@@ -837,10 +874,11 @@
         </div>
     </div>
 
-    <!-- Firebase リアルタイム同期スクリプト -->
+    <!-- Firebase Authentication + Firestore Googleアカウント同期スクリプト -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         // あなたの Firebase プロジェクト（kabu-e69b9）の設定
         const firebaseConfig = {
@@ -852,9 +890,12 @@
             appId: "1:2927615110:web:a231eb2684c3caa3230507"
         };
 
-        const syncDocId = 'kabu-e69b9-stocklog';
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
 
-        let db = null;
+        let currentUser = null;
         let isRemoteUpdate = false;
         let isSyncPaused = false;
         let unsubscribeSnapshot = null;
@@ -872,55 +913,36 @@
         }
         window.updatePauseButtonUI = updatePauseButtonUI;
 
-        function startSnapshotListener() {
-            if (!db || isSyncPaused) return;
-            if (unsubscribeSnapshot) {
-                unsubscribeSnapshot();
-                unsubscribeSnapshot = null;
-            }
-            const docRef = doc(db, 'stocklog_sync', syncDocId);
-            unsubscribeSnapshot = onSnapshot(docRef, (snapshot) => {
-                if (isSyncPaused) return;
-                if (snapshot.exists()) {
-                    const data = snapshot.data();
-                    isRemoteUpdate = true;
-                    window.applySyncedData(
-                        data.holdings || [],
-                        data.historyList || [],
-                        data.dividendList || []
-                    );
-                    isRemoteUpdate = false;
-                    updateLastSyncTime();
-                    setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
-                } else {
-                    window.pushDataToCloud();
-                }
-            }, (err) => {
-                console.error('同期監視エラー:', err);
-                setSyncBadge('オフライン', 'text-amber-600', 'fa-cloud-slash', 'bg-amber-100 text-amber-700 border-amber-200');
-            });
-        }
+        function updateAccountUI(user) {
+            const banner = document.getElementById('google-login-banner');
+            const pill = document.getElementById('account-status-pill');
+            const nameEl = document.getElementById('account-display-name');
+            const emailEl = document.getElementById('account-email');
+            const signInBtn = document.getElementById('google-signin-btn');
+            const signOutBtn = document.getElementById('google-signout-btn');
 
-        window.toggleSyncPause = async function() {
-            isSyncPaused = !isSyncPaused;
-            updatePauseButtonUI();
-
-            if (isSyncPaused) {
-                if (unsubscribeSnapshot) {
-                    unsubscribeSnapshot();
-                    unsubscribeSnapshot = null;
+            if (user) {
+                if (banner) banner.classList.add('hidden');
+                if (pill) {
+                    pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                    pill.textContent = 'ログイン中';
                 }
-                setSyncBadge('同期停止中', 'text-amber-600', 'fa-pause-circle', 'bg-amber-100 text-amber-700 border-amber-200');
-                showToast('同期を一時停止しました');
+                if (nameEl) nameEl.textContent = user.displayName || 'Googleアカウント';
+                if (emailEl) emailEl.textContent = user.email || '';
+                if (signInBtn) signInBtn.classList.add('hidden');
+                if (signOutBtn) signOutBtn.classList.remove('hidden');
             } else {
-                setSyncBadge('同期再開中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
-                startSnapshotListener();
-                if (db) {
-                    await window.pushDataToCloud();
+                if (banner) banner.classList.remove('hidden');
+                if (pill) {
+                    pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+                    pill.textContent = '未ログイン';
                 }
-                showToast('同期を再開しました');
+                if (nameEl) nameEl.textContent = 'ログインしていません';
+                if (emailEl) emailEl.textContent = 'PixelとiPadで同じGoogleアカウントを使うと同期できます';
+                if (signInBtn) signInBtn.classList.remove('hidden');
+                if (signOutBtn) signOutBtn.classList.add('hidden');
             }
-        };
+        }
 
         function setSyncBadge(text, colorClass = 'text-emerald-600', iconClass = 'fa-cloud', headerPillClass = 'bg-emerald-100 text-emerald-700 border-emerald-200') {
             const el = document.getElementById('sync-status');
@@ -947,30 +969,102 @@
             el.textContent = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
 
-        async function initCloudSync() {
-            if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey.includes('...')) {
-                setSyncBadge('未設定（ローカル）', 'text-slate-500', 'fa-hard-drive', 'bg-slate-100 text-slate-600 border-slate-200');
-                return;
+        function startSnapshotListener(user) {
+            if (unsubscribeSnapshot) {
+                unsubscribeSnapshot();
+                unsubscribeSnapshot = null;
             }
-            try {
-                const app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
-                startSnapshotListener();
-            } catch (e) {
-                console.error('クラウド初期化エラー:', e);
-                setSyncBadge('ローカル保存', 'text-slate-500', 'fa-hard-drive', 'bg-slate-100 text-slate-600 border-slate-200');
-            }
+            if (!user || isSyncPaused) return;
+
+            // Googleアカウントごとの専用ドキュメント（users/{uid}/stocklog/data）
+            const docRef = doc(db, 'users', user.uid, 'stocklog', 'data');
+            unsubscribeSnapshot = onSnapshot(docRef, (snapshot) => {
+                if (isSyncPaused || !currentUser) return;
+                if (snapshot.exists()) {
+                    const data = snapshot.data();
+                    isRemoteUpdate = true;
+                    window.applySyncedData(
+                        data.holdings || [],
+                        data.historyList || [],
+                        data.dividendList || []
+                    );
+                    isRemoteUpdate = false;
+                    updateLastSyncTime();
+                    setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                } else {
+                    // クラウドにまだデータがない場合は、現在の端末データを初回アップロード
+                    window.pushDataToCloud();
+                }
+            }, (err) => {
+                console.error('同期監視エラー:', err);
+                setSyncBadge('同期エラー', 'text-rose-500', 'fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
+            });
         }
 
+        window.signInWithGoogle = async function() {
+            try {
+                setSyncBadge('ログイン中...', 'text-blue-600', 'fa-spinner fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                await signInWithPopup(auth, provider);
+                showToast('Googleログインが完了しました');
+            } catch (err) {
+                if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request' || err.code === 'auth/operation-not-supported-in-this-environment') {
+                    await signInWithRedirect(auth, provider);
+                } else {
+                    console.error('Googleログインエラー:', err);
+                    setSyncBadge('未ログイン', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+                    showToast('Googleログインに失敗しました。Authenticationの設定をご確認ください');
+                }
+            }
+        };
+
+        window.signOutGoogle = async function() {
+            try {
+                if (unsubscribeSnapshot) {
+                    unsubscribeSnapshot();
+                    unsubscribeSnapshot = null;
+                }
+                await signOut(auth);
+                showToast('ログアウトしました（この端末のローカルデータは保持されます）');
+            } catch (err) {
+                console.error('ログアウトエラー:', err);
+                showToast('ログアウトに失敗しました');
+            }
+        };
+
+        window.toggleSyncPause = async function() {
+            isSyncPaused = !isSyncPaused;
+            updatePauseButtonUI();
+
+            if (isSyncPaused) {
+                if (unsubscribeSnapshot) {
+                    unsubscribeSnapshot();
+                    unsubscribeSnapshot = null;
+                }
+                setSyncBadge('同期停止中', 'text-amber-600', 'fa-pause-circle', 'bg-amber-100 text-amber-700 border-amber-200');
+                showToast('同期を一時停止しました');
+            } else {
+                if (!currentUser) {
+                    setSyncBadge('未ログイン', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+                    showToast('同期を再開しました（Googleログインするとクラウド同期されます）');
+                    return;
+                }
+                setSyncBadge('同期再開中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                startSnapshotListener(currentUser);
+                await window.pushDataToCloud();
+                showToast('同期を再開しました');
+            }
+        };
+
         window.pushDataToCloud = async function() {
-            if (!db || isRemoteUpdate || isSyncPaused) return;
+            if (!currentUser || isRemoteUpdate || isSyncPaused) return;
             try {
                 setSyncBadge('同期中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
-                const docRef = doc(db, 'stocklog_sync', syncDocId);
+                const docRef = doc(db, 'users', currentUser.uid, 'stocklog', 'data');
                 await setDoc(docRef, {
                     holdings: window.getHoldingsData(),
                     historyList: window.getHistoryData(),
                     dividendList: window.getDividendData(),
+                    email: currentUser.email || '',
                     updatedAt: Date.now()
                 });
                 updateLastSyncTime();
@@ -986,16 +1080,36 @@
                 showToast('同期が一時停止中です。先に「同期を再開する」を押してください');
                 return;
             }
-            if (!db) {
-                showToast('firebaseConfig の完全な値を設定すると同期できます');
+            if (!currentUser) {
+                showToast('先にGoogleログインしてください');
                 return;
             }
             await window.pushDataToCloud();
-            showToast('クラウドと同期しました');
+            showToast('Googleアカウントのクラウドと同期しました');
         };
 
-        window.addEventListener('load', () => {
-            initCloudSync();
+        getRedirectResult(auth).catch((err) => {
+            if (err) console.error('リダイレクト認証エラー:', err);
+        });
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            updateAccountUI(user);
+
+            if (user) {
+                if (isSyncPaused) {
+                    setSyncBadge('同期停止中', 'text-amber-600', 'fa-pause-circle', 'bg-amber-100 text-amber-700 border-amber-200');
+                } else {
+                    setSyncBadge('同期中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                    startSnapshotListener(user);
+                }
+            } else {
+                if (unsubscribeSnapshot) {
+                    unsubscribeSnapshot();
+                    unsubscribeSnapshot = null;
+                }
+                setSyncBadge('未ログイン', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+            }
         });
     </script>
 
@@ -1892,6 +2006,17 @@
         // ==========================================
         // ユーティリティ
         // ==========================================
+        function calculateProfitAndNet(buyPrice, sellPrice, shares, accountType) {
+            if (!shares || shares <= 0) return { grossProfit: 0, netProfit: 0 };
+            const grossProfit = Math.round((sellPrice - buyPrice) * shares);
+            let netProfit = grossProfit;
+            if (accountType === 'TOKUTEI' && grossProfit > 0) {
+                const tax = Math.floor(grossProfit * TAX_RATE);
+                netProfit = grossProfit - tax;
+            }
+            return { grossProfit, netProfit };
+        }
+
         function formatNumber(num, decimals = 0) {
             if (isNaN(num)) return '0';
             // 小数点以下が.0の場合は整数表示にする

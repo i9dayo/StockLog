@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>株式ポートフォリオ＆損益管理アプリ</title>
+    <title>StockLog - 株式ポートフォリオ＆損益管理アプリ</title>
     <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="StockLog">
     <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22StockLog%20%E6%A0%AA%E5%BC%8F%E7%AE%A1%E7%90%86%22%2C%22short_name%22%3A%22StockLog%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D">
-    <!-- Tailwind CSSの読み込み -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome アイコン -->
+    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body {
@@ -21,11 +21,9 @@
             background-color: #f8fafc;
             color: #1e293b;
         }
-        /* 数字の等幅表示（桁揃え用） */
         .tabular-nums {
             font-variant-numeric: tabular-nums;
         }
-        /* カスタムスクロールバー */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -49,21 +47,20 @@
                     <i class="fa-solid fa-chart-line"></i>
                 </div>
                 <div class="truncate">
-                    <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">StockLog <span class="hidden sm:inline text-xs font-normal text-slate-400 ml-1">株式管理＆逆算ツール</span></h1>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">
+                        StockLog <span class="hidden sm:inline text-xs font-normal text-slate-400 ml-1">株式管理＆逆算ツール</span>
+                    </h1>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <!-- 同期状態・Googleアカウントバッジ -->
                 <button type="button" onclick="openSettingsModal()" id="header-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 shadow-sm hover:opacity-90 transition whitespace-nowrap">
                     <i class="fa-brands fa-google text-emerald-400"></i>
                     <span id="header-sync-text">未ログイン</span>
                 </button>
-                <!-- 設定（歯車）ボタン -->
                 <button type="button" onclick="openSettingsModal()" title="設定・Googleアカウント同期" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition shrink-0">
                     <i class="fa-solid fa-gear text-sm"></i>
                 </button>
-                <!-- 買い付け登録ボタン -->
-                <button onclick="openBuyModal()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs sm:text-sm px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg shadow transition flex items-center gap-1 whitespace-nowrap">
+                <button type="button" onclick="openBuyModal()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs sm:text-sm px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg shadow transition flex items-center gap-1 whitespace-nowrap">
                     <i class="fa-solid fa-plus"></i> <span class="hidden xs:inline">買い付け</span><span class="hidden sm:inline">登録</span>
                 </button>
             </div>
@@ -112,34 +109,59 @@
             </div>
         </section>
 
-        <!-- ナビゲーションメニュー -->
+        <!-- ナビゲーションタブ -->
         <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label="Tabs">
-            <button onclick="switchTab('holdings')" id="tab-holdings" class="tab-btn bg-emerald-600 text-white border border-emerald-600 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition">
+            <button type="button" onclick="switchTab('holdings')" id="tab-holdings" class="tab-btn bg-emerald-600 text-white border border-emerald-600 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition">
                 <i class="fa-solid fa-layer-group"></i> <span>保有中の銘柄</span>
                 <span id="badge-holdings" class="bg-white/20 text-white text-[11px] px-1.5 py-0.2 rounded-full">0</span>
             </button>
-            <button onclick="switchTab('history')" id="tab-history" class="tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition">
+            <button type="button" onclick="switchTab('history')" id="tab-history" class="tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition">
                 <i class="fa-solid fa-clock-rotate-left"></i> <span>売却済みの履歴</span>
                 <span id="badge-history" class="bg-slate-100 text-slate-600 text-[11px] px-1.5 py-0.2 rounded-full">0</span>
             </button>
-            <button onclick="switchTab('dividends')" id="tab-dividends" class="tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition">
+            <button type="button" onclick="switchTab('dividends')" id="tab-dividends" class="tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition">
                 <i class="fa-solid fa-coins"></i> <span>配当金の記録</span>
                 <span id="badge-dividends" class="bg-slate-100 text-slate-600 text-[11px] px-1.5 py-0.2 rounded-full">0</span>
             </button>
-            <button onclick="switchTab('simulator')" id="tab-simulator" class="tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition">
+            <button type="button" onclick="switchTab('simulator')" id="tab-simulator" class="tab-btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition">
                 <i class="fa-solid fa-calculator text-emerald-600"></i> <span>売値逆算ツール</span>
             </button>
         </nav>
 
         <!-- タブ1: 保有中の銘柄 -->
         <section id="view-holdings" class="space-y-4">
+            <!-- 1本の検索＆登録バー -->
+            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <div class="relative flex-grow">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        type="text"
+                        id="holdings-search-input"
+                        oninput="handleHoldingsSearchInput()"
+                        placeholder="銘柄名・コードで検索（例: 7203, トヨタ）"
+                        class="w-full border border-slate-300 rounded-lg pl-9 pr-9 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                    >
+                    <button
+                        type="button"
+                        id="holdings-search-clear"
+                        onclick="clearHoldingsSearch()"
+                        class="hidden text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2"
+                        aria-label="検索をクリア"
+                    >
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <div id="holdings-search-action" class="shrink-0 flex items-center gap-2">
+                    <button type="button" onclick="openBuyModal()" class="w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg transition whitespace-nowrap">
+                        + 新規買い付け / 買い増し
+                    </button>
+                </div>
+            </div>
+
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <p class="text-xs text-slate-500">
                     ※同じ銘柄・同じ口座区分を買い足すと、証券会社と同じく自動的に株数が合算され「平均買値」が再計算されます。
                 </p>
-                <button onclick="openBuyModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg self-start sm:self-auto transition">
-                    + 新規買い付け / 買い増し
-                </button>
             </div>
 
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -161,8 +183,8 @@
                 </div>
                 <div id="holdings-empty" class="hidden py-12 text-center text-slate-400">
                     <i class="fa-regular fa-folder-open text-3xl mb-2"></i>
-                    <p class="text-sm">現在保有中の銘柄はありません。</p>
-                    <button onclick="openBuyModal()" class="mt-3 text-emerald-600 font-medium text-sm hover:underline">
+                    <p id="holdings-empty-text" class="text-sm">現在保有中の銘柄はありません。</p>
+                    <button type="button" onclick="openBuyModal()" class="mt-3 text-emerald-600 font-medium text-sm hover:underline">
                         最初の買い付けを登録する →
                     </button>
                 </div>
@@ -223,7 +245,7 @@
                         <option value="TOKUTEI">特定口座のみ</option>
                         <option value="NISA">NISAのみ</option>
                     </select>
-                    <button onclick="openDividendModal()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm transition whitespace-nowrap">
+                    <button type="button" onclick="openDividendModal()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm transition whitespace-nowrap">
                         + 配当金を登録
                     </button>
                 </div>
@@ -249,7 +271,7 @@
                 <div id="dividends-empty" class="hidden py-12 text-center text-slate-400">
                     <i class="fa-solid fa-coins text-3xl mb-2"></i>
                     <p class="text-sm">まだ配当金の記録はありません。</p>
-                    <button onclick="openDividendModal()" class="mt-3 text-indigo-600 font-medium text-sm hover:underline">
+                    <button type="button" onclick="openDividendModal()" class="mt-3 text-indigo-600 font-medium text-sm hover:underline">
                         最初の配当金を登録する →
                     </button>
                 </div>
@@ -367,10 +389,10 @@
 
     <!-- モーダル1: 買い付け登録 -->
     <div id="buy-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden animate-fade-in">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
             <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
-                <h3 class="font-bold text-base"><i class="fa-solid fa-cart-plus text-emerald-400 mr-1.5"></i>買い付け登録</h3>
-                <button onclick="closeModal('buy-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <h3 id="buy-modal-title" class="font-bold text-base"><i class="fa-solid fa-cart-plus text-emerald-400 mr-1.5"></i>買い付け登録</h3>
+                <button type="button" onclick="closeModal('buy-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form id="buy-form" onsubmit="handleBuySubmit(event)" class="p-5 space-y-4">
                 <div>
@@ -439,7 +461,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
             <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-money-bill-trend-up text-amber-400 mr-1.5"></i>売却登録</h3>
-                <button onclick="closeModal('sell-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" onclick="closeModal('sell-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form id="sell-form" onsubmit="handleSellSubmit(event)" class="p-5 space-y-4">
                 <input type="hidden" id="sell-holding-id">
@@ -505,7 +527,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
             <div class="bg-indigo-900 text-white px-5 py-4 flex items-center justify-between">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-coins text-amber-300 mr-1.5"></i>配当金の登録</h3>
-                <button onclick="closeModal('dividend-modal')" class="text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" onclick="closeModal('dividend-modal')" class="text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form id="dividend-form" onsubmit="handleDividendSubmit(event)" class="p-5 space-y-4">
                 <div>
@@ -586,7 +608,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
             <div class="bg-slate-800 text-white px-5 py-4 flex items-center justify-between">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-emerald-400 mr-1.5"></i>保有銘柄の編集</h3>
-                <button onclick="closeModal('edit-holding-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" onclick="closeModal('edit-holding-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="handleEditHoldingSubmit(event)" class="p-5 space-y-4">
                 <input type="hidden" id="edit-hold-id">
@@ -650,10 +672,11 @@
         <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
             <div class="bg-sky-900 text-white px-5 py-4 flex items-center justify-between">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-scissors text-sky-300 mr-1.5"></i>株式分割・併合の反映</h3>
-                <button onclick="closeModal('split-modal')" class="text-sky-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" onclick="closeModal('split-modal')" class="text-sky-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="handleSplitSubmit(event)" class="p-5 space-y-4">
                 <input type="hidden" id="split-holding-id">
+                <input type="hidden" id="split-edit-id">
 
                 <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1">
                     <div class="flex items-center justify-between">
@@ -664,6 +687,11 @@
                         <span>現平均買値: <strong id="split-info-price" class="tabular-nums">0円</strong></span>
                         <span>現保有株数: <strong id="split-info-shares" class="tabular-nums">0株</strong></span>
                     </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">分割・併合日（未来日を指定すると予約されます）</label>
+                    <input type="date" id="split-date" required onchange="updateSplitPreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                 </div>
 
                 <div>
@@ -698,11 +726,22 @@
                         <span class="text-slate-300 font-medium">分割後の取得総額:</span>
                         <span id="split-preview-total" class="font-bold text-white tabular-nums">¥0</span>
                     </div>
+                    <div id="split-preview-status" class="text-[11px] text-amber-300 text-right"></div>
                 </div>
 
                 <div class="pt-1 flex justify-end gap-2">
-                    <button type="button" onclick="closeModal('split-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">キャンセル</button>
-                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-sky-500 hover:bg-sky-600 text-slate-950 rounded-lg shadow">分割を反映する</button>
+                    <button type="button" id="split-cancel-edit-btn" onclick="cancelSplitEdit()" class="hidden px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg">編集取消</button>
+                    <button type="button" onclick="closeModal('split-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">閉じる</button>
+                    <button type="submit" id="split-submit-btn" class="px-5 py-2 text-sm font-bold bg-sky-500 hover:bg-sky-600 text-slate-950 rounded-lg shadow">分割を反映する</button>
+                </div>
+
+                <!-- 分割・併合の履歴＆予約一覧 -->
+                <div class="pt-3 border-t border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">この銘柄の分割・併合履歴（予約含む）</span>
+                        <span id="split-history-count" class="text-[11px] text-slate-400">0件</span>
+                    </div>
+                    <div id="split-history-list" class="space-y-1.5 max-h-44 overflow-y-auto text-xs"></div>
                 </div>
             </form>
         </div>
@@ -713,7 +752,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
             <div class="bg-slate-800 text-white px-5 py-4 flex items-center justify-between">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-amber-400 mr-1.5"></i>売却履歴の編集</h3>
-                <button onclick="closeModal('edit-history-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" onclick="closeModal('edit-history-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="handleEditHistorySubmit(event)" class="p-5 space-y-4">
                 <input type="hidden" id="edit-hist-id">
@@ -772,19 +811,19 @@
         </div>
     </div>
 
-    <!-- モーダル7: 設定メニュー（リスト形式） -->
+    <!-- モーダル7: 設定メニュー -->
     <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
             <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
                 <h3 class="font-bold text-base flex items-center gap-2">
                     <i class="fa-solid fa-gear text-emerald-400"></i> 設定メニュー
                 </h3>
-                <button onclick="closeModal('settings-modal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">
+                <button type="button" onclick="closeModal('settings-modal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">
                     <i class="fa-solid fa-xmark text-base"></i>
                 </button>
             </div>
             <div class="p-4 space-y-2.5 overflow-y-auto bg-slate-50/60">
-                <button type="button" onclick="closeModal('settings-modal'); openBuyModal();" class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-left shadow-2xs transition">
+                <button type="button" onclick="closeModal('settings-modal'); openBuyModal();" class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-left transition">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
                             <i class="fa-solid fa-plus text-base"></i>
@@ -797,7 +836,7 @@
                     <i class="fa-solid fa-chevron-right text-slate-400 text-xs shrink-0"></i>
                 </button>
 
-                <button type="button" onclick="openCloudSyncModal()" class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-left shadow-2xs transition">
+                <button type="button" onclick="openCloudSyncModal()" class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-left transition">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-500 flex items-center justify-center shrink-0">
                             <i class="fa-solid fa-cloud text-base"></i>
@@ -813,7 +852,7 @@
                     <i class="fa-solid fa-chevron-right text-slate-400 text-xs shrink-0"></i>
                 </button>
 
-                <button type="button" onclick="openBackupModal()" class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-left shadow-2xs transition">
+                <button type="button" onclick="openBackupModal()" class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-left transition">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                             <i class="fa-solid fa-arrows-rotate text-base"></i>
@@ -826,7 +865,7 @@
                     <i class="fa-solid fa-chevron-right text-slate-400 text-xs shrink-0"></i>
                 </button>
 
-                <button type="button" onclick="closeModal('settings-modal'); confirmClearAll();" class="w-full bg-white hover:bg-rose-50/40 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-left shadow-2xs transition">
+                <button type="button" onclick="closeModal('settings-modal'); confirmClearAll();" class="w-full bg-white hover:bg-rose-50/40 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-left transition">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
                             <i class="fa-solid fa-trash-can text-base"></i>
@@ -842,9 +881,9 @@
         </div>
     </div>
 
-    <!-- モーダル7b: Googleログイン＆クラウド同期（サブ画面） -->
-    <div id="cloud-sync-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[55] p-2.5 sm:p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[96vh] flex flex-col">
+    <!-- モーダル7b: Googleログイン＆クラウド同期（スリム調整） -->
+    <div id="cloud-sync-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[55] p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[94vh] flex flex-col">
             <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2 min-w-0">
                     <button type="button" onclick="closeModal('cloud-sync-modal'); openSettingsModal();" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition shrink-0" title="設定メニューに戻る">
@@ -854,52 +893,48 @@
                         <i class="fa-solid fa-cloud text-sky-400"></i> Googleログイン＆クラウド同期
                     </h3>
                 </div>
-                <button onclick="closeModal('cloud-sync-modal')" class="text-slate-400 hover:text-white shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
+                <button type="button" onclick="closeModal('cloud-sync-modal')" class="text-slate-400 hover:text-white shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
             </div>
-            <div class="p-3 space-y-2.5 overflow-y-auto">
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+            <div class="p-3 space-y-2 overflow-y-auto">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
-                                <span id="account-status-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0">未ログイン</span>
+                                <span id="account-status-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0">未ログイン</span>
                                 <span class="text-xs font-bold text-slate-800 truncate" id="account-display-name">ログインしていません</span>
                             </div>
-                            <div class="text-[11px] text-slate-500 truncate mt-0.5" id="account-email">同じGoogleアカウントでサインインすると同期されます</div>
+                            <div class="text-[10px] text-slate-500 truncate mt-0.5" id="account-email">同じGoogleアカウントでサインインすると同期されます</div>
                         </div>
                         <span id="settings-last-sync" class="text-[10px] text-slate-400 tabular-nums shrink-0">未同期</span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <button type="button" id="google-signin-btn" onclick="signInWithGoogle()" class="flex-1 py-1.5 px-2.5 text-xs font-bold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-lg shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <button type="button" id="google-signin-btn" onclick="signInWithGoogle()" class="flex-1 py-1 px-2 text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap">
                             <i class="fa-brands fa-google text-rose-500"></i> Googleでログイン
                         </button>
-                        <button type="button" id="toggle-sync-pause-btn" onclick="toggleSyncPause()" class="py-1.5 px-2.5 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap">
+                        <button type="button" id="toggle-sync-pause-btn" onclick="toggleSyncPause()" class="py-1 px-2 text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap">
                             <i class="fa-solid fa-pause"></i> <span id="toggle-sync-pause-text">一時停止</span>
                         </button>
-                        <button type="button" id="google-signout-btn" onclick="signOutGoogle()" class="hidden py-1.5 px-2.5 text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition whitespace-nowrap">
+                        <button type="button" id="google-signout-btn" onclick="signOutGoogle()" class="hidden py-1 px-2 text-[11px] font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition whitespace-nowrap">
                             ログアウト
                         </button>
                     </div>
                 </div>
 
-                <div class="hidden">
-                    <span id="settings-sync-badge"></span>
-                </div>
-
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
                     <div class="flex items-center justify-between">
                         <label for="firebase-config-input" class="block text-[11px] font-bold text-slate-700">
                             Firebase設定（firebaseConfig の内容）
                         </label>
-                        <button type="button" onclick="resetFirebaseConfigToDefault()" class="text-[11px] font-bold text-rose-600 hover:underline">
+                        <button type="button" onclick="resetFirebaseConfigToDefault()" class="text-[10px] font-bold text-rose-600 hover:underline">
                             設定解除
                         </button>
                     </div>
-                    <textarea id="firebase-config-input" rows="4" spellcheck="false" class="w-full font-mono text-[10px] leading-tight bg-white border border-slate-300 rounded-lg p-2 text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="saveFirebaseConfigFromUI()" class="py-1.5 px-2.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition flex items-center justify-center gap-1">
+                    <textarea id="firebase-config-input" rows="3" spellcheck="false" class="w-full font-mono text-[10px] leading-tight bg-white border border-slate-300 rounded-lg p-1.5 text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" onclick="saveFirebaseConfigFromUI()" class="py-1 px-2 text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap">
                             設定を保存して接続
                         </button>
-                        <button type="button" onclick="pullFromCloudNow()" class="py-1.5 px-2.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg transition flex items-center justify-center gap-1">
+                        <button type="button" onclick="pullFromCloudNow()" class="py-1 px-2 text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap">
                             <i class="fa-solid fa-cloud-arrow-down text-sky-600"></i> クラウドから最新読込
                         </button>
                     </div>
@@ -908,7 +943,7 @@
         </div>
     </div>
 
-    <!-- モーダル8: バックアップ（サブ画面） -->
+    <!-- モーダル8: バックアップ -->
     <div id="backup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[55] p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
             <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
@@ -920,7 +955,7 @@
                         <i class="fa-solid fa-arrows-rotate text-indigo-400"></i> バックアップ
                     </h3>
                 </div>
-                <button onclick="closeModal('backup-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" onclick="closeModal('backup-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-5 space-y-4 overflow-y-auto">
                 <p class="text-xs text-slate-500">
@@ -951,7 +986,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
             <div class="bg-indigo-900 text-white px-5 py-4 flex items-center justify-between">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-amber-300 mr-1.5"></i>配当記録の編集</h3>
-                <button onclick="closeModal('edit-dividend-modal')" class="text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" onclick="closeModal('edit-dividend-modal')" class="text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <form onsubmit="handleEditDividendSubmit(event)" class="p-5 space-y-4">
                 <input type="hidden" id="edit-div-id">
@@ -1024,14 +1059,11 @@
     <div id="holding-action-menu" class="fixed inset-0 z-50 hidden" onclick="closeHoldingActionMenu()">
         <div id="holding-action-menu-card" onclick="event.stopPropagation()" class="fixed bg-white rounded-2xl shadow-2xl border border-slate-200 w-48 py-1.5 text-sm overflow-hidden">
             <div id="holding-action-menu-title" class="px-3.5 py-2 text-[11px] font-bold text-slate-400 border-b border-slate-100 truncate">銘柄操作</div>
-            <button type="button" id="menu-btn-calc" class="w-full px-3.5 py-2.5 text-left text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 font-medium transition">
-                <i class="fa-solid fa-calculator w-4 text-center"></i> <span>売値逆算</span>
+            <button type="button" id="menu-btn-dividend" class="w-full px-3.5 py-2.5 text-left text-indigo-700 hover:bg-indigo-50 flex items-center gap-2.5 font-medium transition">
+                <i class="fa-solid fa-coins w-4 text-center"></i> <span>配当を記録</span>
             </button>
             <button type="button" id="menu-btn-split" class="w-full px-3.5 py-2.5 text-left text-sky-700 hover:bg-sky-50 flex items-center gap-2.5 font-medium transition">
                 <i class="fa-solid fa-scissors w-4 text-center"></i> <span>株式分割・併合</span>
-            </button>
-            <button type="button" id="menu-btn-dividend" class="w-full px-3.5 py-2.5 text-left text-indigo-700 hover:bg-indigo-50 flex items-center gap-2.5 font-medium transition">
-                <i class="fa-solid fa-coins w-4 text-center"></i> <span>配当を記録</span>
             </button>
             <button type="button" id="menu-btn-edit" class="w-full px-3.5 py-2.5 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium transition">
                 <i class="fa-solid fa-pen w-4 text-center"></i> <span>編集</span>
@@ -1043,13 +1075,14 @@
         </div>
     </div>
 
-    <!-- Firebase Authentication + Firestore Googleアカウント同期スクリプト -->
+    <!-- Firebase Authentication + Firestore 同期 -->
     <script type="module">
         import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-        const CUSTOM_CONFIG_KEY = 'stocklog_custom_firebase_config_v1';
+        const CUSTOM_CONFIG_KEY = 'stocklog_fb_config_v1';
+        const LEGACY_CONFIG_KEY = 'stocklog_custom_firebase_config_v1';
         const UPDATED_AT_KEY = 'stocklog_updated_at_v1';
 
         const DEFAULT_FIREBASE_CONFIG = {
@@ -1068,7 +1101,7 @@
 
         function getActiveFirebaseConfig() {
             try {
-                const raw = localStorage.getItem(CUSTOM_CONFIG_KEY);
+                const raw = localStorage.getItem(CUSTOM_CONFIG_KEY) ?? localStorage.getItem(LEGACY_CONFIG_KEY);
                 if (raw !== null) {
                     if (raw.trim() === '') return null;
                     const parsed = JSON.parse(raw);
@@ -1111,10 +1144,10 @@
             const btn = document.getElementById('toggle-sync-pause-btn');
             if (!btn) return;
             if (isSyncPaused) {
-                btn.className = 'py-1.5 px-2.5 text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap';
+                btn.className = 'py-1 px-2 text-[11px] font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap';
                 btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>再開</span>';
             } else {
-                btn.className = 'py-1.5 px-2.5 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap';
+                btn.className = 'py-1 px-2 text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap';
                 btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>一時停止</span>';
             }
         }
@@ -1131,7 +1164,7 @@
 
             if (user) {
                 if (pill) {
-                    pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                    pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
                     pill.textContent = isSyncPaused ? '一時停止中' : 'クラウド同期中';
                 }
                 if (menuBadge) {
@@ -1147,7 +1180,7 @@
                 if (signOutBtn) signOutBtn.classList.remove('hidden');
             } else {
                 if (pill) {
-                    pill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+                    pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
                     pill.textContent = '未ログイン';
                 }
                 if (menuBadge) {
@@ -1170,7 +1203,7 @@
             }
         }
 
-        function setSyncBadge(text, colorClass = 'text-emerald-600', iconClass = 'fa-cloud', headerPillClass = 'bg-emerald-100 text-emerald-700 border-emerald-200') {
+        function setSyncBadge(text, iconClass = 'fa-cloud', headerPillClass = 'bg-emerald-100 text-emerald-700 border-emerald-200') {
             const headerBadge = document.getElementById('header-sync-badge');
             if (headerBadge) {
                 headerBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold border shadow-sm hover:opacity-90 transition whitespace-nowrap ${headerPillClass}`;
@@ -1192,7 +1225,7 @@
             }
             if (!user || isSyncPaused) return;
 
-            const docRef = doc(db, 'users', user.uid, 'stocklog', 'data');
+            const docRef = doc(db, 'users', user.uid, 'stocklog', 'state');
             unsubscribeSnapshot = onSnapshot(docRef, (snapshot) => {
                 if (isSyncPaused || !currentUser) return;
                 if (snapshot.exists()) {
@@ -1204,22 +1237,23 @@
                             data.holdings || [],
                             data.historyList || [],
                             data.dividendList || [],
-                            remoteUpdated
+                            remoteUpdated,
+                            data.splits || []
                         );
                         isRemoteUpdate = false;
                         updateLastSyncTime();
-                        setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                        setSyncBadge('同期済み', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
                     } else if (localUpdatedAt > remoteUpdated) {
                         window.scheduleCloudPush();
                     } else {
-                        setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                        setSyncBadge('同期済み', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
                     }
                 } else {
                     window.scheduleCloudPush();
                 }
             }, (err) => {
                 console.error('同期監視エラー:', err);
-                setSyncBadge('同期エラー', 'text-rose-500', 'fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
+                setSyncBadge('同期エラー', 'fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
             });
         }
 
@@ -1234,7 +1268,7 @@
                     showToast('Firebase設定が空です。設定を保存して接続してください');
                     return;
                 }
-                setSyncBadge('ログイン中...', 'text-blue-600', 'fa-spinner fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                setSyncBadge('ログイン中...', 'fa-spinner fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
                 showToast('Googleログイン画面を開いています...');
                 await signInWithPopup(auth, provider);
                 showToast('Googleログインが完了しました');
@@ -1250,7 +1284,7 @@
                         err = redirErr;
                     }
                 }
-                setSyncBadge('未ログイン', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+                setSyncBadge('未ログイン', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
                 const codeMsg = err && err.code ? ` (${err.code})` : '';
                 showToast(`ログインできませんでした${codeMsg}`);
             }
@@ -1280,15 +1314,15 @@
                     unsubscribeSnapshot = null;
                 }
                 clearTimeout(cloudPushTimer);
-                setSyncBadge('同期停止中', 'text-amber-600', 'fa-pause-circle', 'bg-amber-100 text-amber-700 border-amber-200');
+                setSyncBadge('同期停止中', 'fa-pause-circle', 'bg-amber-100 text-amber-700 border-amber-200');
                 showToast('同期を一時停止しました');
             } else {
                 if (!currentUser) {
-                    setSyncBadge('未ログイン', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+                    setSyncBadge('未ログイン', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
                     showToast('同期を再開しました（Googleログインするとクラウド同期されます）');
                     return;
                 }
-                setSyncBadge('同期再開中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                setSyncBadge('同期再開中...', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
                 startSnapshotListener(currentUser);
                 window.scheduleCloudPush();
                 showToast('同期を再開しました');
@@ -1297,7 +1331,7 @@
 
         window.scheduleCloudPush = function() {
             if (!currentUser || isRemoteUpdate || isSyncPaused) return;
-            setSyncBadge('保存待ち...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+            setSyncBadge('保存待ち...', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
             clearTimeout(cloudPushTimer);
             cloudPushTimer = setTimeout(() => {
                 window.pushDataToCloud();
@@ -1307,21 +1341,22 @@
         window.pushDataToCloud = async function() {
             if (!currentUser || isRemoteUpdate || isSyncPaused) return;
             try {
-                setSyncBadge('同期中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
-                const docRef = doc(db, 'users', currentUser.uid, 'stocklog', 'data');
+                setSyncBadge('同期中...', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                const docRef = doc(db, 'users', currentUser.uid, 'stocklog', 'state');
                 const ts = localUpdatedAt || Date.now();
                 await setDoc(docRef, {
                     holdings: window.getHoldingsData(),
                     historyList: window.getHistoryData(),
                     dividendList: window.getDividendData(),
+                    splits: window.getSplitsData(),
                     email: currentUser.email || '',
                     updatedAt: ts
                 });
                 updateLastSyncTime();
-                setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                setSyncBadge('同期済み', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
             } catch (e) {
                 console.error('クラウド保存エラー:', e);
-                setSyncBadge('同期エラー', 'text-rose-500', 'fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
+                setSyncBadge('同期エラー', 'fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
             }
         };
 
@@ -1331,8 +1366,8 @@
                 return;
             }
             try {
-                setSyncBadge('読込中...', 'text-blue-600', 'fa-cloud-arrow-down', 'bg-blue-100 text-blue-700 border-blue-200');
-                const docRef = doc(db, 'users', currentUser.uid, 'stocklog', 'data');
+                setSyncBadge('読込中...', 'fa-cloud-arrow-down', 'bg-blue-100 text-blue-700 border-blue-200');
+                const docRef = doc(db, 'users', currentUser.uid, 'stocklog', 'state');
                 const snap = await getDoc(docRef);
                 if (snap.exists()) {
                     const data = snap.data();
@@ -1341,19 +1376,20 @@
                         data.holdings || [],
                         data.historyList || [],
                         data.dividendList || [],
-                        Number(data.updatedAt) || Date.now()
+                        Number(data.updatedAt) || Date.now(),
+                        data.splits || []
                     );
                     isRemoteUpdate = false;
                     updateLastSyncTime();
-                    setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                    setSyncBadge('同期済み', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
                     showToast('クラウドから最新データを読み込みました');
                 } else {
-                    setSyncBadge('同期済み', 'text-emerald-600', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                    setSyncBadge('同期済み', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
                     showToast('クラウド上にまだデータがありません');
                 }
             } catch (e) {
                 console.error('クラウド読込エラー:', e);
-                setSyncBadge('同期エラー', 'text-rose-500', 'fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
+                setSyncBadge('同期エラー', 'fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
                 showToast('クラウドからの読み込みに失敗しました');
             }
         };
@@ -1364,9 +1400,10 @@
             const trimmed = ta.value.trim();
             if (!trimmed) {
                 localStorage.setItem(CUSTOM_CONFIG_KEY, '');
+                localStorage.setItem(LEGACY_CONFIG_KEY, '');
                 app = null; db = null; auth = null; currentUser = null;
                 updateAccountUI(null);
-                setSyncBadge('未設定', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+                setSyncBadge('未設定', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
                 showToast('Firebase設定を解除しました');
                 return;
             }
@@ -1376,7 +1413,9 @@
                     showToast('apiKey と projectId を含む正しいJSON形式で入力してください');
                     return;
                 }
-                localStorage.setItem(CUSTOM_CONFIG_KEY, JSON.stringify(parsed, null, 2));
+                const formatted = JSON.stringify(parsed, null, 2);
+                localStorage.setItem(CUSTOM_CONFIG_KEY, formatted);
+                localStorage.setItem(LEGACY_CONFIG_KEY, formatted);
                 await initFirebaseServices();
                 showToast('Firebase設定を保存して再接続しました');
             } catch (e) {
@@ -1387,6 +1426,7 @@
 
         window.resetFirebaseConfigToDefault = async function() {
             localStorage.setItem(CUSTOM_CONFIG_KEY, '');
+            localStorage.setItem(LEGACY_CONFIG_KEY, '');
             const ta = document.getElementById('firebase-config-input');
             if (ta) ta.value = '';
             if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
@@ -1396,7 +1436,7 @@
             }
             app = null; db = null; auth = null; currentUser = null;
             updateAccountUI(null);
-            setSyncBadge('未設定', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+            setSyncBadge('未設定', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
             showToast('Firebase設定を解除しました');
         };
 
@@ -1411,7 +1451,7 @@
             if (!cfg) {
                 app = null; db = null; auth = null; currentUser = null;
                 updateAccountUI(null);
-                setSyncBadge('未設定', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+                setSyncBadge('未設定', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
                 return;
             }
 
@@ -1421,7 +1461,7 @@
 
             if (!isWebOriginSupportedForAuth()) {
                 updateAccountUI(null);
-                setSyncBadge('ローカル表示中', 'text-amber-600', 'fa-triangle-exclamation', 'bg-amber-100 text-amber-800 border-amber-200');
+                setSyncBadge('ローカル表示中', 'fa-triangle-exclamation', 'bg-amber-100 text-amber-800 border-amber-200');
                 return;
             }
 
@@ -1441,14 +1481,14 @@
 
                 if (user) {
                     if (isSyncPaused) {
-                        setSyncBadge('同期停止中', 'text-amber-600', 'fa-pause-circle', 'bg-amber-100 text-amber-700 border-amber-200');
+                        setSyncBadge('同期停止中', 'fa-pause-circle', 'bg-amber-100 text-amber-700 border-amber-200');
                     } else {
-                        setSyncBadge('同期中...', 'text-blue-600', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
+                        setSyncBadge('同期中...', 'fa-rotate fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
                         startSnapshotListener(user);
                     }
                 } else {
                     if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
-                    setSyncBadge('未ログイン', 'text-slate-500', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
+                    setSyncBadge('未ログイン', 'fa-brands fa-google', 'bg-slate-800 text-slate-200 border-slate-700');
                 }
             });
         }
@@ -1457,27 +1497,41 @@
         initFirebaseServices();
     </script>
 
-    <!-- JavaScript ロジック -->
+    <!-- メインJavaScriptロジック -->
     <script>
         const TAX_RATE = 0.20315;
         const STORAGE_KEY_HOLDINGS = 'stocklog_holdings_v1';
         const STORAGE_KEY_HISTORY = 'stocklog_history_v1';
         const STORAGE_KEY_DIVIDENDS = 'stocklog_dividends_v1';
+        const STORAGE_KEY_SPLITS = 'stocklog_splits_v1';
 
         let holdings = [];
         let historyList = [];
         let dividendList = [];
+        let splitList = [];
+        let holdingsSearchQuery = '';
         let pendingConfirmCallback = null;
+
+        function getTodayStr() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
 
         window.onload = function() {
             loadData();
-            const today = new Date().toISOString().split('T')[0];
+            applyDueSplits(true);
+            const today = getTodayStr();
             const buyDateEl = document.getElementById('buy-date');
             const sellDateEl = document.getElementById('sell-date');
             const divDateEl = document.getElementById('div-date');
+            const splitDateEl = document.getElementById('split-date');
             if (buyDateEl) buyDateEl.value = today;
             if (sellDateEl) sellDateEl.value = today;
             if (divDateEl) divDateEl.value = today;
+            if (splitDateEl) splitDateEl.value = today;
             renderAll();
             calculateSimulation();
         };
@@ -1493,12 +1547,17 @@
                 const hData = localStorage.getItem(STORAGE_KEY_HOLDINGS);
                 const histData = localStorage.getItem(STORAGE_KEY_HISTORY);
                 const divData = localStorage.getItem(STORAGE_KEY_DIVIDENDS);
+                const splitData = localStorage.getItem(STORAGE_KEY_SPLITS);
                 holdings = hData ? JSON.parse(hData) : [];
                 historyList = histData ? JSON.parse(histData) : [];
                 dividendList = divData ? JSON.parse(divData) : [];
+                splitList = splitData ? JSON.parse(splitData) : [];
             } catch (e) {
                 console.error('データ読み込みエラー:', e);
-                holdings = []; historyList = []; dividendList = [];
+                holdings = [];
+                historyList = [];
+                dividendList = [];
+                splitList = [];
             }
         }
 
@@ -1511,6 +1570,7 @@
                 localStorage.setItem(STORAGE_KEY_HOLDINGS, JSON.stringify(holdings));
                 localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyList));
                 localStorage.setItem(STORAGE_KEY_DIVIDENDS, JSON.stringify(dividendList));
+                localStorage.setItem(STORAGE_KEY_SPLITS, JSON.stringify(splitList));
                 if (typeof window.scheduleCloudPush === 'function') {
                     window.scheduleCloudPush();
                 } else if (typeof window.pushDataToCloud === 'function') {
@@ -1524,14 +1584,18 @@
         window.getHoldingsData = () => holdings;
         window.getHistoryData = () => historyList;
         window.getDividendData = () => dividendList;
-        window.applySyncedData = (newHoldings, newHistory, newDividends, remoteUpdatedAt) => {
+        window.getSplitsData = () => splitList;
+        window.applySyncedData = (newHoldings, newHistory, newDividends, remoteUpdatedAt, newSplits = null) => {
             holdings = Array.isArray(newHoldings) ? newHoldings : [];
             historyList = Array.isArray(newHistory) ? newHistory : [];
             dividendList = Array.isArray(newDividends) ? newDividends : [];
+            if (Array.isArray(newSplits)) splitList = newSplits;
+            applyDueSplits(false);
             try {
                 localStorage.setItem(STORAGE_KEY_HOLDINGS, JSON.stringify(holdings));
                 localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyList));
                 localStorage.setItem(STORAGE_KEY_DIVIDENDS, JSON.stringify(dividendList));
+                localStorage.setItem(STORAGE_KEY_SPLITS, JSON.stringify(splitList));
                 if (remoteUpdatedAt && typeof window.setLocalUpdatedAt === 'function') {
                     window.setLocalUpdatedAt(remoteUpdatedAt);
                 }
@@ -1539,11 +1603,59 @@
             renderAll();
         };
 
-        /* ==================== タブ切り替え ==================== */
+        function recalculateHoldingFromSplits(holdingId) {
+            const idx = holdings.findIndex(h => h.id === holdingId);
+            if (idx === -1) return;
+            const item = holdings[idx];
+            if (typeof item.baseAvgPrice !== 'number' || typeof item.baseShares !== 'number') {
+                item.baseAvgPrice = item.avgPrice;
+                item.baseShares = item.shares;
+            }
+            const today = getTodayStr();
+            const applicableSplits = splitList
+                .filter(s => s.holdingId === holdingId && s.date && s.date <= today)
+                .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+            let shares = item.baseShares;
+            let avgPrice = item.baseAvgPrice;
+            const totalCost = avgPrice * shares;
+
+            for (const s of applicableSplits) {
+                const ratio = parseFloat(s.ratio);
+                if (!isNaN(ratio) && ratio > 0) {
+                    shares = Math.max(1, Math.round(shares * ratio));
+                    avgPrice = totalCost / shares;
+                }
+                s.applied = true;
+            }
+            splitList
+                .filter(s => s.holdingId === holdingId && s.date && s.date > today)
+                .forEach(s => { s.applied = false; });
+
+            holdings[idx] = { ...item, shares, avgPrice };
+        }
+
+        function applyDueSplits(shouldSave = true) {
+            const today = getTodayStr();
+            const dueHoldings = new Set();
+            splitList.forEach(s => {
+                if (s.date && s.date <= today && !s.applied) {
+                    dueHoldings.add(s.holdingId);
+                }
+            });
+            if (dueHoldings.size > 0) {
+                dueHoldings.forEach(hid => recalculateHoldingFromSplits(hid));
+                if (shouldSave) saveData();
+            }
+        }
+
+        /* ==================== タブ切り替え＆検索＆登録バー ==================== */
         function switchTab(tabName) {
             ['holdings', 'history', 'dividends', 'simulator'].forEach(t => {
-                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+                const viewEl = document.getElementById(`view-${t}`);
+                if (viewEl) viewEl.classList.toggle('hidden', t !== tabName);
                 const btn = document.getElementById(`tab-${t}`);
+                if (!btn) return;
                 if (t === tabName) {
                     btn.className = 'tab-btn bg-emerald-600 text-white border border-emerald-600 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition';
                 } else {
@@ -1555,9 +1667,73 @@
             }
         }
 
-        /* ==================== 買い付け登録 ==================== */
-        function openBuyModal() {
+        function getFilteredHoldings() {
+            const q = String(holdingsSearchQuery || '').trim().toLowerCase();
+            if (!q) return holdings;
+            return holdings.filter(h => String(h.symbol || '').toLowerCase().includes(q));
+        }
+
+        function handleHoldingsSearchInput() {
+            const input = document.getElementById('holdings-search-input');
+            const clearBtn = document.getElementById('holdings-search-clear');
+            holdingsSearchQuery = input ? input.value.trim() : '';
+            if (clearBtn) clearBtn.classList.toggle('hidden', !holdingsSearchQuery);
+            updateHoldingsSearchAction();
+            renderHoldings();
+        }
+
+        function clearHoldingsSearch() {
+            const input = document.getElementById('holdings-search-input');
+            if (input) input.value = '';
+            holdingsSearchQuery = '';
+            const clearBtn = document.getElementById('holdings-search-clear');
+            if (clearBtn) clearBtn.classList.add('hidden');
+            updateHoldingsSearchAction();
+            renderHoldings();
+        }
+
+        function updateHoldingsSearchAction() {
+            const actionEl = document.getElementById('holdings-search-action');
+            if (!actionEl) return;
+            const q = String(holdingsSearchQuery || '').trim();
+            if (!q) {
+                actionEl.innerHTML = `<button type="button" onclick="openBuyModal()" class="w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg transition whitespace-nowrap">+ 新規買い付け / 買い増し</button>`;
+                return;
+            }
+            const matches = getFilteredHoldings();
+            if (matches.length > 0) {
+                const target = matches[0];
+                actionEl.innerHTML = `<button type="button" onclick="openBuyModal('${target.id}')" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i>「${escapeHtml(splitSymbolAndCode(target.symbol).name)}」を買い増し</button>`;
+            } else {
+                const safeName = escapeHtml(q).replace(/'/g, '&#39;');
+                actionEl.innerHTML = `<button type="button" onclick="openBuyModal(null, '${safeName}')" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg transition whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i>この名前で新規登録</button>`;
+            }
+        }
+
+        /* ==================== 買い付け登録＆保有銘柄の編集・削除 ==================== */
+        function openBuyModal(holdingId = null, presetName = '') {
             updateSymbolDatalist();
+            const form = document.getElementById('buy-form');
+            if (form) form.reset();
+            const dateEl = document.getElementById('buy-date');
+            if (dateEl) dateEl.value = getTodayStr();
+            const titleEl = document.getElementById('buy-modal-title');
+
+            if (holdingId) {
+                const item = holdings.find(h => h.id === holdingId);
+                if (item) {
+                    const parsed = splitSymbolAndCode(item.symbol);
+                    document.getElementById('buy-symbol').value = parsed.name;
+                    document.getElementById('buy-code').value = parsed.code;
+                    setRadioValue('buy-account', item.account);
+                    if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-cart-plus text-emerald-400 mr-1.5"></i>買い増し登録';
+                }
+            } else {
+                if (presetName) {
+                    document.getElementById('buy-symbol').value = presetName;
+                }
+                if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-cart-plus text-emerald-400 mr-1.5"></i>買い付け登録';
+            }
             openModal('buy-modal');
         }
 
@@ -1587,6 +1763,8 @@
 
                 existing.shares = combinedShares;
                 existing.avgPrice = newAvgPrice;
+                existing.baseShares = combinedShares;
+                existing.baseAvgPrice = newAvgPrice;
                 existing.latestBuyDate = buyDate;
                 showToast(`${symbol} を買い増ししました（平均買値: ¥${formatNumber(newAvgPrice, 1)}）`);
             } else {
@@ -1597,19 +1775,18 @@
                     symbol: symbol,
                     account: account,
                     avgPrice: price,
-                    shares: shares
+                    shares: shares,
+                    baseAvgPrice: price,
+                    baseShares: shares
                 });
                 showToast(`${symbol} を新規登録しました`);
             }
 
             saveData();
             closeModal('buy-modal');
-            document.getElementById('buy-form').reset();
-            document.getElementById('buy-date').value = new Date().toISOString().split('T')[0];
             renderAll();
         }
 
-        /* ==================== 保有銘柄の編集（最新買い付け日クリア対応） ==================== */
         function openEditHoldingModal(holdingId) {
             const item = holdings.find(h => h.id === holdingId);
             if (!item) return;
@@ -1656,7 +1833,9 @@
                 symbol,
                 account,
                 avgPrice,
-                shares
+                shares,
+                baseAvgPrice: avgPrice,
+                baseShares: shares
             };
             saveData();
             closeModal('edit-holding-modal');
@@ -1672,6 +1851,7 @@
                 `「${item.symbol}」を保有一覧から削除しますか？`,
                 () => {
                     holdings = holdings.filter(h => h.id !== holdingId);
+                    splitList = splitList.filter(s => s.holdingId !== holdingId);
                     saveData();
                     renderAll();
                     showToast('削除しました');
@@ -1685,6 +1865,7 @@
             if (!item) return;
 
             document.getElementById('split-holding-id').value = item.id;
+            document.getElementById('split-edit-id').value = '';
             document.getElementById('split-info-symbol').textContent = item.symbol;
 
             const badge = document.getElementById('split-info-account');
@@ -1698,10 +1879,100 @@
 
             document.getElementById('split-info-price').textContent = `¥${formatNumber(item.avgPrice, 1)}`;
             document.getElementById('split-info-shares').textContent = `${formatNumber(item.shares)}株`;
+            document.getElementById('split-date').value = getTodayStr();
             document.getElementById('split-ratio').value = 2;
+            document.getElementById('split-cancel-edit-btn').classList.add('hidden');
+            document.getElementById('split-submit-btn').textContent = '分割を反映する';
             highlightSplitPreset(2);
             updateSplitPreview();
+            renderSplitHistoryList(holdingId);
             openModal('split-modal');
+        }
+
+        function startEditSplit(splitId) {
+            const rec = splitList.find(s => s.id === splitId);
+            if (!rec) return;
+            document.getElementById('split-holding-id').value = rec.holdingId;
+            document.getElementById('split-edit-id').value = rec.id;
+            document.getElementById('split-date').value = rec.date || getTodayStr();
+            document.getElementById('split-ratio').value = rec.ratio;
+            document.getElementById('split-cancel-edit-btn').classList.remove('hidden');
+            document.getElementById('split-submit-btn').textContent = '分割を更新する';
+            highlightSplitPreset(rec.ratio);
+            updateSplitPreview();
+        }
+
+        function cancelSplitEdit() {
+            document.getElementById('split-edit-id').value = '';
+            document.getElementById('split-date').value = getTodayStr();
+            document.getElementById('split-ratio').value = 2;
+            document.getElementById('split-cancel-edit-btn').classList.add('hidden');
+            document.getElementById('split-submit-btn').textContent = '分割を反映する';
+            highlightSplitPreset(2);
+            updateSplitPreview();
+        }
+
+        function deleteSplitRecord(splitId) {
+            const rec = splitList.find(s => s.id === splitId);
+            if (!rec) return;
+            openConfirmModal(
+                '分割・併合記録の削除',
+                `${rec.date}（${rec.ratio}倍）の分割・併合記録を削除しますか？`,
+                () => {
+                    const holdingId = rec.holdingId;
+                    splitList = splitList.filter(s => s.id !== splitId);
+                    recalculateHoldingFromSplits(holdingId);
+                    saveData();
+                    cancelSplitEdit();
+                    const item = holdings.find(h => h.id === holdingId);
+                    if (item) {
+                        document.getElementById('split-info-price').textContent = `¥${formatNumber(item.avgPrice, 1)}`;
+                        document.getElementById('split-info-shares').textContent = `${formatNumber(item.shares)}株`;
+                    }
+                    updateSplitPreview();
+                    renderSplitHistoryList(holdingId);
+                    renderAll();
+                    showToast('分割・併合記録を削除しました');
+                }
+            );
+        }
+
+        function renderSplitHistoryList(holdingId) {
+            const listEl = document.getElementById('split-history-list');
+            const countEl = document.getElementById('split-history-count');
+            if (!listEl) return;
+
+            const records = splitList
+                .filter(s => s.holdingId === holdingId)
+                .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+            if (countEl) countEl.textContent = `${records.length}件`;
+
+            if (records.length === 0) {
+                listEl.innerHTML = '<div class="text-slate-400 text-center py-2">登録された分割・併合はありません。</div>';
+                return;
+            }
+
+            const today = getTodayStr();
+            listEl.innerHTML = records.map(rec => {
+                const isScheduled = rec.date && rec.date > today;
+                const statusBadge = isScheduled
+                    ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">予約中</span>'
+                    : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">反映済</span>';
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="font-mono text-slate-700 tabular-nums">${escapeHtml(rec.date || '-')}</span>
+                            <span class="font-bold text-sky-700 tabular-nums">${rec.ratio}倍</span>
+                            ${statusBadge}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="startEditSplit('${rec.id}')" class="px-2 py-1 text-[11px] bg-white hover:bg-slate-100 border border-slate-200 rounded text-slate-700" title="編集">編集</button>
+                            <button type="button" onclick="deleteSplitRecord('${rec.id}')" class="px-2 py-1 text-[11px] bg-white hover:bg-rose-50 border border-slate-200 rounded text-rose-600" title="削除">削除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function setSplitRatio(ratio) {
@@ -1729,12 +2000,15 @@
             if (!item) return;
 
             const ratio = parseFloat(document.getElementById('split-ratio').value);
+            const splitDate = document.getElementById('split-date').value || getTodayStr();
+            const statusEl = document.getElementById('split-preview-status');
             highlightSplitPreset(ratio);
 
             if (isNaN(ratio) || ratio <= 0) {
                 document.getElementById('split-preview-price').textContent = '---';
                 document.getElementById('split-preview-shares').textContent = '---';
                 document.getElementById('split-preview-total').textContent = '---';
+                if (statusEl) statusEl.textContent = '';
                 return;
             }
 
@@ -1745,33 +2019,65 @@
             document.getElementById('split-preview-price').textContent = `¥${formatNumber(newAvgPrice, 2)}`;
             document.getElementById('split-preview-shares').textContent = `${formatNumber(newShares)}株`;
             document.getElementById('split-preview-total').textContent = `¥${formatNumber(Math.round(totalCost))}`;
+            if (statusEl) {
+                statusEl.textContent = splitDate > getTodayStr()
+                    ? `※ ${splitDate} 到来時に自動反映される予約になります`
+                    : '※ 本日以前のため即時反映されます';
+            }
         }
 
         function handleSplitSubmit(e) {
             e.preventDefault();
             blurActiveInput();
             const id = document.getElementById('split-holding-id').value;
+            const editId = document.getElementById('split-edit-id').value;
             const idx = holdings.findIndex(h => h.id === id);
             if (idx === -1) return;
 
             const ratio = parseFloat(document.getElementById('split-ratio').value);
+            const splitDate = document.getElementById('split-date').value || getTodayStr();
             if (isNaN(ratio) || ratio <= 0) return;
 
             const item = holdings[idx];
-            const totalCost = item.avgPrice * item.shares;
-            const newShares = Math.max(1, Math.round(item.shares * ratio));
-            const newAvgPrice = totalCost / newShares;
+            if (typeof item.baseAvgPrice !== 'number') item.baseAvgPrice = item.avgPrice;
+            if (typeof item.baseShares !== 'number') item.baseShares = item.shares;
 
-            holdings[idx] = {
-                ...item,
-                shares: newShares,
-                avgPrice: newAvgPrice
-            };
+            if (editId) {
+                const sIdx = splitList.findIndex(s => s.id === editId);
+                if (sIdx !== -1) {
+                    splitList[sIdx] = {
+                        ...splitList[sIdx],
+                        date: splitDate,
+                        ratio: ratio
+                    };
+                }
+            } else {
+                splitList.push({
+                    id: 'split_' + Date.now(),
+                    holdingId: id,
+                    date: splitDate,
+                    ratio: ratio,
+                    applied: splitDate <= getTodayStr()
+                });
+            }
 
+            recalculateHoldingFromSplits(id);
             saveData();
-            closeModal('split-modal');
+            cancelSplitEdit();
+
+            const updatedItem = holdings[idx];
+            document.getElementById('split-info-price').textContent = `¥${formatNumber(updatedItem.avgPrice, 1)}`;
+            document.getElementById('split-info-shares').textContent = `${formatNumber(updatedItem.shares)}株`;
+            updateSplitPreview();
+            renderSplitHistoryList(id);
             renderAll();
-            showToast(`${item.symbol} を ${ratio}倍 に反映しました（${formatNumber(newShares)}株 / 平均¥${formatNumber(newAvgPrice, 1)}）`);
+
+            const isScheduled = splitDate > getTodayStr();
+            showToast(
+                isScheduled
+                    ? `${updatedItem.symbol} の ${ratio}倍分割を ${splitDate} に予約しました`
+                    : `${updatedItem.symbol} を ${ratio}倍 に反映しました（${formatNumber(updatedItem.shares)}株 / 平均¥${formatNumber(updatedItem.avgPrice, 1)}）`
+            );
         }
 
         /* ==================== 売却処理 ==================== */
@@ -1798,7 +2104,7 @@
             sharesInput.max = item.shares;
             sharesInput.value = item.shares;
             document.getElementById('sell-price').value = '';
-            document.getElementById('sell-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('sell-date').value = getTodayStr();
 
             updateSellPreview();
             openModal('sell-modal');
@@ -1876,8 +2182,11 @@
 
             if (sellShares >= item.shares) {
                 holdings.splice(idx, 1);
+                splitList = splitList.filter(s => s.holdingId !== id);
             } else {
                 item.shares -= sellShares;
+                item.baseShares = item.shares;
+                item.baseAvgPrice = item.avgPrice;
             }
 
             saveData();
@@ -1954,7 +2263,7 @@
         function openDividendModal(holdingId = null) {
             updateSymbolDatalist();
             document.getElementById('dividend-form').reset();
-            document.getElementById('div-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('div-date').value = getTodayStr();
             if (holdingId) {
                 const item = holdings.find(h => h.id === holdingId);
                 if (item) {
@@ -2093,12 +2402,6 @@
             calculateSimulation();
         }
 
-        function openSimulatorWithHolding(holdingId) {
-            switchTab('simulator');
-            applyHoldingPreset(holdingId);
-            showToast('シミュレーターに銘柄の買値・株数を読み込みました');
-        }
-
         function setTargetNet(amount, clear = false) {
             const el = document.getElementById('sim-target-net');
             if (clear) {
@@ -2151,6 +2454,7 @@
         /* ==================== 描画処理 ==================== */
         function renderAll() {
             renderSummary();
+            updateHoldingsSearchAction();
             renderHoldings();
             renderHistory();
             renderDividends();
@@ -2194,15 +2498,22 @@
         function renderHoldings() {
             const tbody = document.getElementById('holdings-tbody');
             const emptyEl = document.getElementById('holdings-empty');
+            const emptyText = document.getElementById('holdings-empty-text');
             tbody.innerHTML = '';
 
-            if (holdings.length === 0) {
+            const list = getFilteredHoldings();
+            if (list.length === 0) {
                 emptyEl.classList.remove('hidden');
+                if (emptyText) {
+                    emptyText.textContent = holdingsSearchQuery
+                        ? `「${holdingsSearchQuery}」に一致する保有銘柄はありません。`
+                        : '現在保有中の銘柄はありません。';
+                }
                 return;
             }
             emptyEl.classList.add('hidden');
 
-            holdings.forEach(item => {
+            list.forEach(item => {
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50/80 transition';
 
@@ -2272,8 +2583,8 @@
                     <td class="py-3 px-3 text-right font-bold tabular-nums whitespace-nowrap ${netColor}">${h.netProfit >= 0 ? '+' : ''}¥${formatNumber(h.netProfit)}</td>
                     <td class="py-3 px-3 text-center whitespace-nowrap sticky right-0 bg-white shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">
                         <div class="inline-flex items-center gap-1">
-                            <button onclick="openEditHistoryModal('${h.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs px-2 py-1.5 rounded-lg transition" title="編集"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="deleteHistory('${h.id}')" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-1.5 rounded-lg transition" title="削除"><i class="fa-solid fa-trash-can"></i></button>
+                            <button type="button" onclick="openEditHistoryModal('${h.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs px-2 py-1.5 rounded-lg transition" title="編集"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" onclick="deleteHistory('${h.id}')" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-1.5 rounded-lg transition" title="削除"><i class="fa-solid fa-trash-can"></i></button>
                         </div>
                     </td>
                 `;
@@ -2310,8 +2621,8 @@
                     <td class="py-3 px-4 text-right font-bold text-indigo-600 tabular-nums whitespace-nowrap">+¥${formatNumber(d.netAmount)}</td>
                     <td class="py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-white shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">
                         <div class="inline-flex items-center gap-1">
-                            <button onclick="openEditDividendModal('${d.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs px-2 py-1.5 rounded-lg transition" title="編集"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="deleteDividend('${d.id}')" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-1.5 rounded-lg transition" title="削除"><i class="fa-solid fa-trash-can"></i></button>
+                            <button type="button" onclick="openEditDividendModal('${d.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs px-2 py-1.5 rounded-lg transition" title="編集"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" onclick="deleteDividend('${d.id}')" class="text-slate-400 hover:text-rose-500 text-xs px-1.5 py-1.5 rounded-lg transition" title="削除"><i class="fa-solid fa-trash-can"></i></button>
                         </div>
                     </td>
                 `;
@@ -2361,6 +2672,7 @@
                     holdings = [];
                     historyList = [];
                     dividendList = [];
+                    splitList = [];
                     saveData();
                     renderAll();
                     showToast('全データを削除しました');
@@ -2373,6 +2685,7 @@
                 holdings,
                 historyList,
                 dividendList,
+                splits: splitList,
                 exportedAt: new Date().toISOString()
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -2398,6 +2711,8 @@
                     if (Array.isArray(parsed.holdings)) holdings = parsed.holdings;
                     if (Array.isArray(parsed.historyList)) historyList = parsed.historyList;
                     if (Array.isArray(parsed.dividendList)) dividendList = parsed.dividendList;
+                    if (Array.isArray(parsed.splits)) splitList = parsed.splits;
+                    applyDueSplits(false);
                     saveData();
                     renderAll();
                     closeModal('backup-modal');
@@ -2462,10 +2777,6 @@
 
             if (title) title.textContent = item.symbol;
 
-            document.getElementById('menu-btn-calc').onclick = () => {
-                closeHoldingActionMenu();
-                openSimulatorWithHolding(holdingId);
-            };
             document.getElementById('menu-btn-split').onclick = () => {
                 closeHoldingActionMenu();
                 openSplitModal(holdingId);
@@ -2487,7 +2798,7 @@
 
             const rect = event.currentTarget.getBoundingClientRect();
             const menuWidth = 192;
-            const menuHeight = 236;
+            const menuHeight = 192;
             const margin = 12;
 
             let left = rect.right - menuWidth;

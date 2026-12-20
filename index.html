@@ -1363,40 +1363,6 @@
             }
         };
 
-        window.pullFromCloudNow = async function() {
-            if (!currentUser) {
-                showToast('先にGoogleログインしてください');
-                return;
-            }
-            try {
-                setSyncBadge('読込中...', 'fa-cloud-arrow-down', 'bg-blue-100 text-blue-700 border-blue-200');
-                const docRef = doc(db, 'users', currentUser.uid, 'stocklog', 'state');
-                const snap = await getDoc(docRef);
-                if (snap.exists()) {
-                    const data = snap.data();
-                    isRemoteUpdate = true;
-                    window.applySyncedData(
-                        data.holdings || [],
-                        data.historyList || [],
-                        data.dividendList || [],
-                        Number(data.updatedAt) || Date.now(),
-                        data.splits || []
-                    );
-                    isRemoteUpdate = false;
-                    updateLastSyncTime();
-                    setSyncBadge('同期済み', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
-                    showToast('クラウドから最新データを読み込みました');
-                } else {
-                    setSyncBadge('同期済み', 'fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
-                    showToast('クラウド上にまだデータがありません');
-                }
-            } catch (e) {
-                console.error('クラウド読込エラー:', e);
-                setSyncBadge('同期エラー', 'fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
-                showToast('クラウドからの読み込みに失敗しました');
-            }
-        };
-
         window.saveFirebaseConfigFromUI = async function() {
             const ta = document.getElementById('firebase-config-input');
             if (!ta) return;

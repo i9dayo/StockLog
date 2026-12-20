@@ -2834,20 +2834,7 @@
         async function refreshAppView() {
             const icon = document.getElementById('header-refresh-icon');
             if (icon) icon.classList.add('fa-spin');
-            try {
-                if (typeof window.pullFromCloudNow === 'function') {
-                    const badgeText = document.getElementById('header-sync-badge')?.textContent || '';
-                    if (badgeText.includes('同期')) {
-                        await window.pullFromCloudNow(true);
-                        return;
-                    }
-                }
-                window.location.reload();
-            } finally {
-                if (icon) {
-                    setTimeout(() => icon.classList.remove('fa-spin'), 400);
-                }
-            }
+            window.location.reload();
         }
     </script>
 </body>

@@ -57,6 +57,9 @@
                     <i class="fa-brands fa-google text-emerald-400"></i>
                     <span id="header-sync-text">未ログイン</span>
                 </button>
+                <button type="button" onclick="refreshAppView()" title="画面を更新" aria-label="画面を更新" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition shrink-0">
+                    <i id="header-refresh-icon" class="fa-solid fa-rotate-right text-sm"></i>
+                </button>
                 <button type="button" onclick="openSettingsModal()" title="設定・Googleアカウント同期" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition shrink-0">
                     <i class="fa-solid fa-gear text-sm"></i>
                 </button>
@@ -388,13 +391,13 @@
     </main>
 
     <!-- モーダル1: 買い付け登録 -->
-    <div id="buy-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+    <div id="buy-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[92dvh] flex flex-col">
+            <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
                 <h3 id="buy-modal-title" class="font-bold text-base"><i class="fa-solid fa-cart-plus text-emerald-400 mr-1.5"></i>買い付け登録</h3>
                 <button type="button" onclick="closeModal('buy-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form id="buy-form" onsubmit="handleBuySubmit(event)" class="p-5 space-y-4">
+            <form id="buy-form" onsubmit="handleBuySubmit(event)" class="p-4 sm:p-5 space-y-4 overflow-y-auto">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">買い日付</label>
                     <input type="date" id="buy-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
@@ -457,13 +460,13 @@
     </div>
 
     <!-- モーダル2: 売却処理 -->
-    <div id="sell-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+    <div id="sell-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[92dvh] flex flex-col">
+            <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-money-bill-trend-up text-amber-400 mr-1.5"></i>売却登録</h3>
                 <button type="button" onclick="closeModal('sell-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form id="sell-form" onsubmit="handleSellSubmit(event)" class="p-5 space-y-4">
+            <form id="sell-form" onsubmit="handleSellSubmit(event)" class="p-4 sm:p-5 space-y-4 overflow-y-auto">
                 <input type="hidden" id="sell-holding-id">
 
                 <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1">
@@ -523,13 +526,13 @@
     </div>
 
     <!-- モーダル3: 配当金登録 -->
-    <div id="dividend-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-            <div class="bg-indigo-900 text-white px-5 py-4 flex items-center justify-between">
+    <div id="dividend-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[92dvh] flex flex-col">
+            <div class="bg-indigo-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-coins text-amber-300 mr-1.5"></i>配当金の登録</h3>
                 <button type="button" onclick="closeModal('dividend-modal')" class="text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form id="dividend-form" onsubmit="handleDividendSubmit(event)" class="p-5 space-y-4">
+            <form id="dividend-form" onsubmit="handleDividendSubmit(event)" class="p-4 sm:p-5 space-y-4 overflow-y-auto">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">受取日（入金日）</label>
                     <input type="date" id="div-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
@@ -604,13 +607,13 @@
     </div>
 
     <!-- モーダル4: 保有銘柄の編集 -->
-    <div id="edit-holding-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-            <div class="bg-slate-800 text-white px-5 py-4 flex items-center justify-between">
+    <div id="edit-holding-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[92dvh] flex flex-col">
+            <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-emerald-400 mr-1.5"></i>保有銘柄の編集</h3>
                 <button type="button" onclick="closeModal('edit-holding-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form onsubmit="handleEditHoldingSubmit(event)" class="p-5 space-y-4">
+            <form onsubmit="handleEditHoldingSubmit(event)" class="p-4 sm:p-5 space-y-4 overflow-y-auto">
                 <input type="hidden" id="edit-hold-id">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -668,13 +671,13 @@
     </div>
 
     <!-- モーダル4b: 株式分割・併合の反映 -->
-    <div id="split-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-            <div class="bg-sky-900 text-white px-5 py-4 flex items-center justify-between">
+    <div id="split-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[92dvh] flex flex-col">
+            <div class="bg-sky-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-scissors text-sky-300 mr-1.5"></i>株式分割・併合の反映</h3>
                 <button type="button" onclick="closeModal('split-modal')" class="text-sky-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form onsubmit="handleSplitSubmit(event)" class="p-5 space-y-4">
+            <form onsubmit="handleSplitSubmit(event)" class="p-4 sm:p-5 space-y-4 overflow-y-auto">
                 <input type="hidden" id="split-holding-id">
                 <input type="hidden" id="split-edit-id">
 
@@ -748,13 +751,13 @@
     </div>
 
     <!-- モーダル5: 売却履歴の編集 -->
-    <div id="edit-history-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-            <div class="bg-slate-800 text-white px-5 py-4 flex items-center justify-between">
+    <div id="edit-history-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[92dvh] flex flex-col">
+            <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-amber-400 mr-1.5"></i>売却履歴の編集</h3>
                 <button type="button" onclick="closeModal('edit-history-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form onsubmit="handleEditHistorySubmit(event)" class="p-5 space-y-4">
+            <form onsubmit="handleEditHistorySubmit(event)" class="p-4 sm:p-5 space-y-4 overflow-y-auto">
                 <input type="hidden" id="edit-hist-id">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -982,13 +985,13 @@
     </div>
 
     <!-- モーダル9: 配当記録の編集 -->
-    <div id="edit-dividend-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[55] p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
-            <div class="bg-indigo-900 text-white px-5 py-4 flex items-center justify-between">
+    <div id="edit-dividend-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[55] p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden max-h-[92dvh] flex flex-col">
+            <div class="bg-indigo-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-pen-to-square text-amber-300 mr-1.5"></i>配当記録の編集</h3>
                 <button type="button" onclick="closeModal('edit-dividend-modal')" class="text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form onsubmit="handleEditDividendSubmit(event)" class="p-5 space-y-4">
+            <form onsubmit="handleEditDividendSubmit(event)" class="p-4 sm:p-5 space-y-4 overflow-y-auto">
                 <input type="hidden" id="edit-div-id">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">受取日（入金日）</label>
@@ -2860,6 +2863,25 @@
             toastTimer = setTimeout(() => {
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 2400);
+        }
+
+        async function refreshAppView() {
+            const icon = document.getElementById('header-refresh-icon');
+            if (icon) icon.classList.add('fa-spin');
+            try {
+                if (typeof window.pullFromCloudNow === 'function') {
+                    const badgeText = document.getElementById('header-sync-badge')?.textContent || '';
+                    if (badgeText.includes('同期')) {
+                        await window.pullFromCloudNow();
+                        return;
+                    }
+                }
+                window.location.reload();
+            } finally {
+                if (icon) {
+                    setTimeout(() => icon.classList.remove('fa-spin'), 400);
+                }
+            }
         }
     </script>
 </body>

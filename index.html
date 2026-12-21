@@ -136,7 +136,7 @@
                     </div>
                 </div>
                 <div class="flex items-center justify-between pt-0.5">
-                    <span class="text-[11px] text-slate-400">行をタップで詳細・編集・売却</span>
+                    <span class="text-[11px] text-slate-400">行をタップで詳細・編集・売却（平均買値は切り上げ）</span>
                     <div class="relative shrink-0" id="holdings-sort-wrapper">
                         <button type="button" id="holdings-sort-btn" onclick="toggleHoldingsSortMenu(event)" class="inline-flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition whitespace-nowrap" title="並び替え">
                             <i class="fa-solid fa-arrow-up-wide-short text-slate-500"></i>
@@ -307,6 +307,41 @@
             </div>
         </section>
     </main>
+
+    <!-- 株式分割モーダル -->
+    <div id="split-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[55] p-3">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl overflow-hidden">
+            <div class="bg-sky-700 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 id="split-modal-title" class="font-bold text-base flex items-center gap-1.5"><i class="fa-solid fa-scissors"></i> 株式分割の登録</h3>
+                <button type="button" onclick="closeModal('split-modal')" class="text-sky-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="split-form" onsubmit="handleSplitSubmit(event)" class="p-5 space-y-4">
+                <input type="hidden" id="split-holding-id">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+                    <div class="flex justify-between"><span class="text-slate-500">対象銘柄</span><span id="split-symbol-label" class="font-bold text-slate-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">現在の保有株数</span><span id="split-current-shares" class="font-bold text-slate-800 tabular-nums">0株</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">現在の平均買値</span><span id="split-current-avg" class="font-bold text-slate-800 tabular-nums">¥0</span></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">分割効力発生日</label>
+                    <input type="date" id="split-date" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">分割比率（例: 2 / 3 / 1:2）</label>
+                    <input type="text" id="split-ratio" value="2" required oninput="updateSplitPreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    <p class="text-[11px] text-slate-400 mt-1">※2分割なら「2」または「1:2」と入力してください。平均買値は切り上げで計算します。</p>
+                </div>
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs space-y-1">
+                    <div class="flex justify-between"><span class="text-sky-800 font-bold">分割後の保有株数</span><span id="split-preview-shares" class="font-bold text-sky-900 tabular-nums">0株</span></div>
+                    <div class="flex justify-between"><span class="text-sky-800 font-bold">分割後の平均買値（切り上げ）</span><span id="split-preview-avg" class="font-bold text-sky-900 tabular-nums">¥0</span></div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('split-modal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">キャンセル</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-lg">反映する</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- 配当金登録モーダル -->
     <div id="dividend-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-3">
@@ -507,7 +542,7 @@
                         <input type="text" id="buy-code" placeholder="7203" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                     </div>
                 </div>
-                <p id="buy-helper-text" class="text-[11px] text-slate-400 -mt-2">※保有中と同じ銘柄・口座を入力すると自動で平均買値になります。</p>
+                <p id="buy-helper-text" class="text-[11px] text-slate-400 -mt-2">※保有中と同じ銘柄・口座を入力すると自動で平均買値（切り上げ）になります。</p>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
                     <div class="grid grid-cols-2 gap-2">
@@ -1231,12 +1266,33 @@
             return Math.round(n * 10) / 10;
         }
 
+        // 証券会社の総平均法に合わせて、平均買値は小数点第1位基準で切り上げ
+        function ceilAvgPrice1(value) {
+            const n = Number(value);
+            if (!Number.isFinite(n) || n <= 0) return 0;
+            return Math.ceil(n * 10) / 10;
+        }
+
         function formatPrice1(value) {
             const n = roundPrice1(value);
             return n.toLocaleString('ja-JP', {
                 minimumFractionDigits: Number.isInteger(n) ? 0 : 1,
                 maximumFractionDigits: 1
             });
+        }
+
+        function parseSplitRatio(raw) {
+            const s = String(raw || '').trim();
+            if (!s) return 0;
+            if (s.includes(':') || s.includes('/')) {
+                const parts = s.split(/[:/]/).map(p => parseFloat(p.trim()));
+                if (parts.length === 2 && parts[0] > 0 && parts[1] > 0) {
+                    return parts[1] / parts[0];
+                }
+                return 0;
+            }
+            const val = parseFloat(s);
+            return (Number.isFinite(val) && val > 0) ? val : 0;
         }
 
         window.onload = function() {
@@ -1332,6 +1388,71 @@
             el.classList.remove('flex');
         }
 
+        function openSplitModal(holdingId) {
+            const item = holdings.find(h => h.id === holdingId);
+            if (!item) return;
+            document.getElementById('split-holding-id').value = item.id;
+            document.getElementById('split-symbol-label').textContent = item.symbol;
+            document.getElementById('split-current-shares').textContent = `${Number(item.shares).toLocaleString('ja-JP')}株`;
+            document.getElementById('split-current-avg').textContent = `¥${formatPrice1(item.avgPrice)}`;
+            document.getElementById('split-date').value = getTodayStr();
+            document.getElementById('split-ratio').value = '2';
+            updateSplitPreview();
+            openModal('split-modal');
+        }
+
+        function updateSplitPreview() {
+            const holdingId = document.getElementById('split-holding-id').value;
+            const item = holdings.find(h => h.id === holdingId);
+            const ratio = parseSplitRatio(document.getElementById('split-ratio').value);
+            const sharesEl = document.getElementById('split-preview-shares');
+            const avgEl = document.getElementById('split-preview-avg');
+            if (!item || !sharesEl || !avgEl) return;
+
+            if (ratio <= 0) {
+                sharesEl.textContent = '-';
+                avgEl.textContent = '-';
+                return;
+            }
+            const nextShares = Math.round((Number(item.shares) || 0) * ratio);
+            const nextAvg = ceilAvgPrice1((Number(item.avgPrice) || 0) / ratio);
+            sharesEl.textContent = `${nextShares.toLocaleString('ja-JP')}株`;
+            avgEl.textContent = `¥${formatPrice1(nextAvg)}`;
+        }
+
+        function handleSplitSubmit(e) {
+            e.preventDefault();
+            const holdingId = document.getElementById('split-holding-id').value;
+            const splitDate = document.getElementById('split-date').value;
+            const ratio = parseSplitRatio(document.getElementById('split-ratio').value);
+            if (!holdingId || ratio <= 0) {
+                showToast('分割比率を正しく入力してください');
+                return;
+            }
+            const idx = holdings.findIndex(h => h.id === holdingId);
+            if (idx === -1) return;
+            const item = holdings[idx];
+
+            executions.forEach(ex => {
+                const match = ex.holdingId === item.id || (ex.symbol === item.symbol && ex.account === item.account);
+                if (match && (!splitDate || String(ex.date || '') <= splitDate)) {
+                    ex.shares = Math.max(1, Math.round((Number(ex.shares) || 0) * ratio));
+                    ex.price = ceilAvgPrice1((Number(ex.price) || 0) / ratio);
+                }
+            });
+
+            holdings[idx] = {
+                ...item,
+                shares: Math.max(1, Math.round((Number(item.shares) || 0) * ratio)),
+                avgPrice: ceilAvgPrice1((Number(item.avgPrice) || 0) / ratio)
+            };
+
+            saveData();
+            closeModal('split-modal');
+            renderAll();
+            showToast(`${item.symbol} の株式分割（×${ratio}）を反映しました`);
+        }
+
         function openBuyModal(holdingId = null, presetName = '', fromSettings = false, mode = 'ADD') {
             returnToSettingsFromBuy = !!fromSettings;
             const backBtn = document.getElementById('buy-back-btn');
@@ -1373,7 +1494,7 @@
                     } else {
                         titleEl.innerHTML = '<i class="fa-solid fa-cart-plus text-emerald-400 mr-1.5"></i>買い増し登録';
                         submitBtn.textContent = '買い増しする';
-                        helperEl.textContent = '※保有中と同じ銘柄・口座を入力すると自動で平均買値になります。';
+                        helperEl.textContent = '※保有中と同じ銘柄・口座を入力すると自動で平均買値（切り上げ）になります。';
                         priceLabel.textContent = '買値（1株あたり）';
                         sharesLabel.textContent = '株数（枚数）';
                     }
@@ -1384,7 +1505,7 @@
 
             titleEl.innerHTML = '<i class="fa-solid fa-cart-plus text-emerald-400 mr-1.5"></i>買い付け登録';
             submitBtn.textContent = '登録する';
-            helperEl.textContent = '※保有中と同じ銘柄・口座を入力すると自動で平均買値になります。';
+            helperEl.textContent = '※保有中と同じ銘柄・口座を入力すると自動で平均買値（切り上げ）になります。';
             priceLabel.textContent = '買値（1株あたり）';
             sharesLabel.textContent = '株数（枚数）';
 
@@ -1463,7 +1584,7 @@
                     const existing = holdings[existingIndex];
                     const totalCost = (roundPrice1(existing.avgPrice) * Number(existing.shares)) + (price * shares);
                     const combinedShares = Number(existing.shares) + shares;
-                    existing.avgPrice = roundPrice1(totalCost / combinedShares);
+                    existing.avgPrice = ceilAvgPrice1(totalCost / combinedShares);
                     existing.shares = combinedShares;
                     existing.latestBuyDate = buyDate;
                     holdingId = existing.id;
@@ -1566,7 +1687,6 @@
             const sorted = [...executions].sort((a, b) => {
                 const dateCmp = String(a.date || '').localeCompare(String(b.date || ''));
                 if (dateCmp !== 0) return dateCmp;
-                // 同日約定は買いを先に処理して取得単価を確定させる
                 if (a.side === b.side) return 0;
                 return a.side === 'BUY' ? -1 : 1;
             });
@@ -1585,7 +1705,7 @@
                     g.totalCost += p * s;
                     g.shares += s;
                 } else if (ex.side === 'SELL') {
-                    const avg = g.shares > 0 ? g.totalCost / g.shares : 0;
+                    const avg = g.shares > 0 ? ceilAvgPrice1(g.totalCost / g.shares) : 0;
                     const costBasis = avg * s;
                     const proceeds = p * s;
                     const profit = proceeds - costBasis;
@@ -1878,7 +1998,7 @@
             const isTaxable = account !== 'NISA';
             const neededGrossProfit = (isTaxable && targetNet > 0) ? targetNet / (1 - TAX_RATE) : targetNet;
             const neededTotal = costTotal + neededGrossProfit;
-            const neededSellPrice = shares > 0 ? roundPrice1(neededTotal / shares) : 0;
+            const neededSellPrice = shares > 0 ? ceilAvgPrice1(neededTotal / shares) : 0;
             const taxAmount = (isTaxable && neededGrossProfit > 0) ? neededGrossProfit * TAX_RATE : 0;
 
             const priceEl = document.getElementById('sim-result-price');
@@ -1982,7 +2102,7 @@
             };
             document.getElementById('detail-split-btn').onclick = () => {
                 closeModal('holding-detail-modal');
-                showToast(`${item.symbol} の株式分割は準備中です`);
+                openSplitModal(item.id);
             };
             document.getElementById('detail-edit-btn').onclick = () => {
                 closeModal('holding-detail-modal');
@@ -2199,7 +2319,7 @@
                     totalCost += p * s;
                     shares += s;
                 } else if (ex.side === 'SELL') {
-                    const avg = shares > 0 ? totalCost / shares : 0;
+                    const avg = shares > 0 ? ceilAvgPrice1(totalCost / shares) : 0;
                     const sellShares = Math.min(shares, s);
                     totalCost = Math.max(0, totalCost - avg * sellShares);
                     shares = Math.max(0, shares - sellShares);
@@ -2209,7 +2329,7 @@
             holdings[idx] = {
                 ...item,
                 shares,
-                avgPrice: shares > 0 ? roundPrice1(totalCost / shares) : roundPrice1(item.avgPrice),
+                avgPrice: shares > 0 ? ceilAvgPrice1(totalCost / shares) : roundPrice1(item.avgPrice),
                 firstBuyDate: firstBuyDate || item.firstBuyDate,
                 latestBuyDate: latestBuyDate || item.latestBuyDate
             };

@@ -1223,6 +1223,8 @@
         const STORAGE_KEY_HOLDINGS_SORT = 'stocklog_holdings_sort_v1';
         const STORAGE_KEY_HOLDINGS_SORT_UPDATED = 'stocklog_holdings_sort_updated_v1';
         const TAX_RATE = 0.20315;
+        const INCOME_TAX_RATE = 0.15315; // 所得税＋復興特別所得税（1円未満切り捨て）
+        const RESIDENT_TAX_RATE = 0.05;   // 住民税（1円未満切り捨て）
         let holdingsSortUpdatedAt = 0;
         let holdings = [];
         let executions = [];
@@ -1245,14 +1247,33 @@
                 localStorage.setItem(STORAGE_KEY_HOLDINGS_SORT, holdingsSortKey);
                 localStorage.setItem(STORAGE_KEY_HOLDINGS_SORT_UPDATED, String(holdingsSortUpdatedAt));
             } catch (e) {}
-            updateHoldingsSortLabel();
             updateHoldingsSortMenuUI();
+            updateHoldingsSortLabel();
             renderHoldings();
         };
 
         function getTodayStr() {
             const d = new Date();
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // 証券会社の総平均法に合わせて、平均買値は1円単位で切り上げ（SBI証券基準）
+        function ceilAvgPrice1(value) {
+            const n = Number(value);
+            if (!Number.isFinite(n) || n <= 0) return 0;
+            return Math.ceil(n);
+        }
+
+        // SBI証券の税額計算ルール：所得税・住民税それぞれ1円未満切り捨て
+        function calcSbiTax(profit) {
+            const p = Number(profit) || 0;
+            if (p <= 0) return 0;
+            const incomeTax = Math.floor(p * INCOME_TAX_RATE);
+            const residentTax = Math.floor(p * RESIDENT_TAX_RATE);
+            return incomeTax + residentTax;
         }
 
         function splitSymbolAndCode(symbolStr) {
@@ -1264,13 +1285,6 @@
             const n = Number(value);
             if (!Number.isFinite(n)) return 0;
             return Math.round(n * 10) / 10;
-        }
-
-        // 証券会社の総平均法に合わせて、平均買値は小数点第1位基準で切り上げ
-        function ceilAvgPrice1(value) {
-            const n = Number(value);
-            if (!Number.isFinite(n) || n <= 0) return 0;
-            return Math.ceil(n * 10) / 10;
         }
 
         function formatPrice1(value) {
@@ -1711,7 +1725,7 @@
                     const profit = proceeds - costBasis;
                     grossProfit += profit;
                     const isTaxable = (ex.account || 'TOKUTEI') !== 'NISA';
-                    const tax = (isTaxable && profit > 0) ? profit * TAX_RATE : 0;
+                    const tax = isTaxable ? calcSbiTax(profit) : 0;
                     netProfit += profit - tax;
                     sellGrossTotal += proceeds;
                     sellNetTotal += proceeds - tax;
@@ -1730,7 +1744,8 @@
                 const g = Number(d.gross) || 0;
                 gross += g;
                 const isTaxable = (d.account || 'TOKUTEI') !== 'NISA';
-                net += isTaxable ? g * (1 - TAX_RATE) : g;
+                const tax = isTaxable ? calcSbiTax(g) : 0;
+                net += g - tax;
             });
             return { gross, net };
         }
@@ -1961,7 +1976,8 @@
             listEl.innerHTML = sorted.map(d => {
                 const isNisa = d.account === 'NISA';
                 const gross = Number(d.gross) || 0;
-                const net = isNisa ? gross : gross * (1 - TAX_RATE);
+                const tax = isNisa ? 0 : calcSbiTax(gross);
+                const net = gross - tax;
                 const badge = isNisa
                     ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 whitespace-nowrap shrink-0">NISA</span>'
                     : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 whitespace-nowrap shrink-0">特定</span>';
@@ -1996,10 +2012,10 @@
 
             const costTotal = buyPrice * shares;
             const isTaxable = account !== 'NISA';
-            const neededGrossProfit = (isTaxable && targetNet > 0) ? targetNet / (1 - TAX_RATE) : targetNet;
+            const neededGrossProfit = (isTaxable && targetNet > 0) ? Math.ceil(targetNet / (1 - TAX_RATE)) : targetNet;
             const neededTotal = costTotal + neededGrossProfit;
             const neededSellPrice = shares > 0 ? ceilAvgPrice1(neededTotal / shares) : 0;
-            const taxAmount = (isTaxable && neededGrossProfit > 0) ? neededGrossProfit * TAX_RATE : 0;
+            const taxAmount = isTaxable ? calcSbiTax(neededGrossProfit) : 0;
 
             const priceEl = document.getElementById('sim-result-price');
             const totalEl = document.getElementById('sim-result-total');

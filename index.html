@@ -140,7 +140,7 @@
                     <div class="relative shrink-0" id="holdings-sort-wrapper">
                         <button type="button" id="holdings-sort-btn" onclick="toggleHoldingsSortMenu(event)" class="inline-flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition whitespace-nowrap" title="並び替え">
                             <i class="fa-solid fa-arrow-up-wide-short text-slate-500"></i>
-                            <span id="holdings-sort-label">銘柄名順</span>
+                            <span id="holdings-sort-label">銘柄順</span>
                         </button>
                         <div id="holdings-sort-menu" class="hidden absolute right-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-40">
                             <button type="button" onclick="selectHoldingsSort('date_desc', '新しい順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="date_desc">
@@ -149,7 +149,7 @@
                             <button type="button" onclick="selectHoldingsSort('date_asc', '古い順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="date_asc">
                                 <span>古い順</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
                             </button>
-                            <button type="button" onclick="selectHoldingsSort('name_asc', '銘柄名順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="name_asc">
+                            <button type="button" onclick="selectHoldingsSort('name_asc', '銘柄順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="name_asc">
                                 <span>銘柄名順</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
                             </button>
                             <button type="button" onclick="selectHoldingsSort('total_desc', '取得総額が多い順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="total_desc">
@@ -1427,13 +1427,13 @@
             const labels = {
                 date_desc: '新しい順',
                 date_asc: '古い順',
-                name_asc: '銘柄名順',
+                name_asc: '銘柄順',
                 total_desc: '取得総額が多い順',
                 total_asc: '取得総額が小さい順',
                 shares_desc: '株数が多い順'
             };
             const labelEl = document.getElementById('holdings-sort-label');
-            if (labelEl) labelEl.textContent = labels[holdingsSortKey] || '銘柄名順';
+            if (labelEl) labelEl.textContent = labels[holdingsSortKey] || '銘柄順';
         }
 
         function updateHoldingsSortMenuUI() {
@@ -1614,10 +1614,12 @@
                 switch (holdingsSortKey) {
                     case 'date_asc': return dateA.localeCompare(dateB);
                     case 'name_asc': {
+                        // 銘柄名を先に比較し、同じ銘柄の中では NISA → 特定 の順にする
+                        const nameCompare = String(a.symbol || '').localeCompare(String(b.symbol || ''), 'ja');
+                        if (nameCompare !== 0) return nameCompare;
                         const accountRankA = a.account === 'NISA' ? 0 : 1;
                         const accountRankB = b.account === 'NISA' ? 0 : 1;
-                        if (accountRankA !== accountRankB) return accountRankA - accountRankB;
-                        return String(a.symbol || '').localeCompare(String(b.symbol || ''), 'ja');
+                        return accountRankA - accountRankB;
                     }
                     case 'total_desc': return totalB - totalA;
                     case 'total_asc': return totalA - totalB;

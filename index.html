@@ -140,7 +140,7 @@
                     <div class="relative shrink-0" id="holdings-sort-wrapper">
                         <button type="button" id="holdings-sort-btn" onclick="toggleHoldingsSortMenu(event)" class="inline-flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition whitespace-nowrap" title="並び替え">
                             <i class="fa-solid fa-arrow-up-wide-short text-slate-500"></i>
-                            <span id="holdings-sort-label">登録順</span>
+                            <span id="holdings-sort-label">銘柄名順</span>
                         </button>
                         <div id="holdings-sort-menu" class="hidden absolute right-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-40">
                             <button type="button" onclick="selectHoldingsSort('date_desc', '新しい順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="date_desc">
@@ -808,6 +808,15 @@
                 if (isSyncPaused || !currentUser) return;
                 if (snapshot.exists()) {
                     const data = snapshot.data() || {};
+                    // 並び順設定は保有データとは別の更新時刻で同期する。
+                    const remoteSortUpdated = Number(data.holdingsSortUpdatedAt) || 0;
+                    const localSortUpdated = typeof window.getHoldingsSortUpdatedAt === 'function'
+                        ? window.getHoldingsSortUpdatedAt() : 0;
+                    if (remoteSortUpdated > localSortUpdated && typeof window.applySyncedHoldingsSort === 'function') {
+                        window.applySyncedHoldingsSort(data.holdingsSortKey, remoteSortUpdated);
+                    } else if (localSortUpdated > remoteSortUpdated && typeof window.scheduleHoldingsSortCloudPush === 'function') {
+                        window.scheduleHoldingsSortCloudPush();
+                    }
                     const remoteUpdated = Number(data.updatedAt) || 0;
                     if (remoteUpdated > localUpdatedAt) {
                         isRemoteUpdate = true;
@@ -928,6 +937,8 @@
                 await setDoc(docRef, {
                     holdings: window.getHoldingsData(),
                     executions: window.getExecutionsData(),
+                    holdingsSortKey: typeof window.getHoldingsSortPreference === 'function' ? window.getHoldingsSortPreference() : 'name_asc',
+                    holdingsSortUpdatedAt: typeof window.getHoldingsSortUpdatedAt === 'function' ? window.getHoldingsSortUpdatedAt() : 0,
                     email: currentUser.email || '',
                     updatedAt: ts
                 });
@@ -952,6 +963,9 @@
                     const data = snap.data() || {};
                     isRemoteUpdate = true;
                     window.applySyncedData(data.holdings || [], data.executions || [], Number(data.updatedAt) || Date.now());
+                    if (typeof window.applySyncedHoldingsSort === 'function' && Number(data.holdingsSortUpdatedAt) > window.getHoldingsSortUpdatedAt()) {
+                        window.applySyncedHoldingsSort(data.holdingsSortKey, Number(data.holdingsSortUpdatedAt));
+                    }
                     isRemoteUpdate = false;
                     updateLastSyncTime();
                     setHeaderSyncBadge('同期済み', 'fa-solid fa-cloud-check', 'bg-emerald-100 text-emerald-700 border-emerald-200');
@@ -965,6 +979,26 @@
                 setHeaderSyncBadge('同期エラー', 'fa-solid fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
                 showToast('クラウドからの読み込みに失敗しました');
             }
+        };
+
+        let holdingsSortPushTimer = null;
+        window.scheduleHoldingsSortCloudPush = function() {
+            if (!currentUser || !db || isSyncPaused || isRemoteUpdate) return;
+            clearTimeout(holdingsSortPushTimer);
+            holdingsSortPushTimer = setTimeout(async () => {
+                if (!currentUser || !db || isSyncPaused || isRemoteUpdate) return;
+                try {
+                    const docRef = doc(db, 'users', currentUser.uid, 'stocklog', 'state');
+                    await setDoc(docRef, {
+                        holdingsSortKey: window.getHoldingsSortPreference(),
+                        holdingsSortUpdatedAt: window.getHoldingsSortUpdatedAt(),
+                        email: currentUser.email || ''
+                    }, { merge: true });
+                } catch (e) {
+                    console.error('並び順のクラウド保存エラー:', e);
+                    setHeaderSyncBadge('同期エラー', 'fa-solid fa-cloud-slash', 'bg-rose-100 text-rose-700 border-rose-200');
+                }
+            }, 300);
         };
 
         window.saveFirebaseConfigFromUI = async function() {
@@ -1068,14 +1102,34 @@
     <script>
         const STORAGE_KEY_HOLDINGS = 'stocklog_holdings_v1';
         const STORAGE_KEY_EXECUTIONS = 'stocklog_executions_v1';
+        const STORAGE_KEY_HOLDINGS_SORT = 'stocklog_holdings_sort_v1';
+        const STORAGE_KEY_HOLDINGS_SORT_UPDATED = 'stocklog_holdings_sort_updated_v1';
+        let holdingsSortUpdatedAt = 0;
         let holdings = [];
         let executions = [];
         let holdingsSearchQuery = '';
-        let holdingsSortKey = 'date_desc';
+        // 初期表示は NISA → 特定、その中で銘柄名順。選択した並び順は端末内に保存する。
+        let holdingsSortKey = 'name_asc';
         let returnToSettingsFromBuy = false;
         let currentDetailHoldingId = null;
         let pendingConfirmCallback = null;
         let pendingCancelCallback = null;
+
+        window.getHoldingsSortPreference = () => holdingsSortKey;
+        window.getHoldingsSortUpdatedAt = () => holdingsSortUpdatedAt;
+        window.applySyncedHoldingsSort = (key, updatedAt) => {
+            const validSorts = ['date_desc', 'date_asc', 'name_asc', 'total_desc', 'total_asc', 'shares_desc'];
+            if (!validSorts.includes(key)) return;
+            holdingsSortKey = key;
+            holdingsSortUpdatedAt = Number(updatedAt) || Date.now();
+            try {
+                localStorage.setItem(STORAGE_KEY_HOLDINGS_SORT, holdingsSortKey);
+                localStorage.setItem(STORAGE_KEY_HOLDINGS_SORT_UPDATED, String(holdingsSortUpdatedAt));
+            } catch (e) {}
+            updateHoldingsSortLabel();
+            updateHoldingsSortMenuUI();
+            renderHoldings();
+        };
 
         function getTodayStr() {
             const d = new Date();
@@ -1093,10 +1147,17 @@
                 holdings = raw ? JSON.parse(raw) : [];
                 const rawExec = localStorage.getItem(STORAGE_KEY_EXECUTIONS);
                 executions = rawExec ? JSON.parse(rawExec) : [];
+                const savedSort = localStorage.getItem(STORAGE_KEY_HOLDINGS_SORT);
+                holdingsSortUpdatedAt = Number(localStorage.getItem(STORAGE_KEY_HOLDINGS_SORT_UPDATED)) || 0;
+                const validSorts = ['date_desc', 'date_asc', 'name_asc', 'total_desc', 'total_asc', 'shares_desc'];
+                holdingsSortKey = validSorts.includes(savedSort) ? savedSort : 'name_asc';
             } catch (e) {
                 holdings = [];
                 executions = [];
+                holdingsSortKey = 'name_asc';
             }
+            updateHoldingsSortMenuUI();
+            updateHoldingsSortLabel();
             holdings.forEach(h => {
                 const hasBuy = executions.some(ex => ex.holdingId === h.id && ex.side === 'BUY');
                 if (!hasBuy && h.shares > 0) {
@@ -1347,13 +1408,32 @@
         }
 
         function selectHoldingsSort(key, label) {
-            holdingsSortKey = key || 'date_desc';
-            const labelEl = document.getElementById('holdings-sort-label');
-            if (labelEl && label) labelEl.textContent = label;
+            const validSorts = ['date_desc', 'date_asc', 'name_asc', 'total_desc', 'total_asc', 'shares_desc'];
+            holdingsSortKey = validSorts.includes(key) ? key : 'name_asc';
+            holdingsSortUpdatedAt = Date.now();
+            try {
+                localStorage.setItem(STORAGE_KEY_HOLDINGS_SORT, holdingsSortKey);
+                localStorage.setItem(STORAGE_KEY_HOLDINGS_SORT_UPDATED, String(holdingsSortUpdatedAt));
+            } catch (e) {}
+            if (typeof window.scheduleHoldingsSortCloudPush === 'function') window.scheduleHoldingsSortCloudPush();
+            updateHoldingsSortLabel();
             const menu = document.getElementById('holdings-sort-menu');
             if (menu) menu.classList.add('hidden');
             updateHoldingsSortMenuUI();
             renderHoldings();
+        }
+
+        function updateHoldingsSortLabel() {
+            const labels = {
+                date_desc: '新しい順',
+                date_asc: '古い順',
+                name_asc: '銘柄名順',
+                total_desc: '取得総額が多い順',
+                total_asc: '取得総額が小さい順',
+                shares_desc: '株数が多い順'
+            };
+            const labelEl = document.getElementById('holdings-sort-label');
+            if (labelEl) labelEl.textContent = labels[holdingsSortKey] || '銘柄名順';
         }
 
         function updateHoldingsSortMenuUI() {
@@ -1533,7 +1613,12 @@
                 const totalB = (Number(b.avgPrice) || 0) * (Number(b.shares) || 0);
                 switch (holdingsSortKey) {
                     case 'date_asc': return dateA.localeCompare(dateB);
-                    case 'name_asc': return String(a.symbol || '').localeCompare(String(b.symbol || ''), 'ja');
+                    case 'name_asc': {
+                        const accountRankA = a.account === 'NISA' ? 0 : 1;
+                        const accountRankB = b.account === 'NISA' ? 0 : 1;
+                        if (accountRankA !== accountRankB) return accountRankA - accountRankB;
+                        return String(a.symbol || '').localeCompare(String(b.symbol || ''), 'ja');
+                    }
                     case 'total_desc': return totalB - totalA;
                     case 'total_asc': return totalA - totalB;
                     case 'shares_desc': return (Number(b.shares) || 0) - (Number(a.shares) || 0);

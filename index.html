@@ -143,23 +143,17 @@
                             <span id="holdings-sort-label">銘柄順</span>
                         </button>
                         <div id="holdings-sort-menu" class="hidden absolute right-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-40">
-                            <button type="button" onclick="selectHoldingsSort('date_desc', '新しい順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="date_desc">
-                                <span>新しい順</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
-                            </button>
-                            <button type="button" onclick="selectHoldingsSort('date_asc', '古い順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="date_asc">
-                                <span>古い順</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
-                            </button>
                             <button type="button" onclick="selectHoldingsSort('name_asc', '銘柄順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="name_asc">
-                                <span>銘柄名順</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
+                                <span>銘柄順</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
                             </button>
-                            <button type="button" onclick="selectHoldingsSort('total_desc', '取得総額が多い順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="total_desc">
-                                <span>取得総額が多い順</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
+                            <button type="button" onclick="selectHoldingsSort('date_desc', '登録順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="date_desc">
+                                <span>登録順（新しい順）</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
                             </button>
-                            <button type="button" onclick="selectHoldingsSort('total_asc', '取得総額が小さい順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="total_asc">
-                                <span>取得総額が小さい順</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
+                            <button type="button" onclick="selectHoldingsSort('nisa_first', 'NISAまとめて')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="nisa_first">
+                                <span>NISAまとめて</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
                             </button>
-                            <button type="button" onclick="selectHoldingsSort('shares_desc', '株数が多い順')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="shares_desc">
-                                <span>株数が多い順</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
+                            <button type="button" onclick="selectHoldingsSort('tokutei_first', '特定まとめて')" class="holdings-sort-opt w-full text-left px-3.5 py-2 text-xs hover:bg-slate-50 flex items-center justify-between text-slate-700" data-sort="tokutei_first">
+                                <span>特定まとめて</span><i class="fa-solid fa-check text-emerald-500 text-xs hidden"></i>
                             </button>
                         </div>
                     </div>
@@ -1108,7 +1102,7 @@
         let holdings = [];
         let executions = [];
         let holdingsSearchQuery = '';
-        // 初期表示は NISA → 特定、その中で銘柄名順。選択した並び順は端末内に保存する。
+        // 初期表示は銘柄順。並び替え設定は端末内とFirebaseで同期する。
         let holdingsSortKey = 'name_asc';
         let returnToSettingsFromBuy = false;
         let currentDetailHoldingId = null;
@@ -1118,7 +1112,7 @@
         window.getHoldingsSortPreference = () => holdingsSortKey;
         window.getHoldingsSortUpdatedAt = () => holdingsSortUpdatedAt;
         window.applySyncedHoldingsSort = (key, updatedAt) => {
-            const validSorts = ['date_desc', 'date_asc', 'name_asc', 'total_desc', 'total_asc', 'shares_desc'];
+            const validSorts = ['date_desc', 'name_asc', 'nisa_first', 'tokutei_first'];
             if (!validSorts.includes(key)) return;
             holdingsSortKey = key;
             holdingsSortUpdatedAt = Number(updatedAt) || Date.now();
@@ -1149,7 +1143,7 @@
                 executions = rawExec ? JSON.parse(rawExec) : [];
                 const savedSort = localStorage.getItem(STORAGE_KEY_HOLDINGS_SORT);
                 holdingsSortUpdatedAt = Number(localStorage.getItem(STORAGE_KEY_HOLDINGS_SORT_UPDATED)) || 0;
-                const validSorts = ['date_desc', 'date_asc', 'name_asc', 'total_desc', 'total_asc', 'shares_desc'];
+                const validSorts = ['date_desc', 'name_asc', 'nisa_first', 'tokutei_first'];
                 holdingsSortKey = validSorts.includes(savedSort) ? savedSort : 'name_asc';
             } catch (e) {
                 holdings = [];
@@ -1408,7 +1402,7 @@
         }
 
         function selectHoldingsSort(key, label) {
-            const validSorts = ['date_desc', 'date_asc', 'name_asc', 'total_desc', 'total_asc', 'shares_desc'];
+            const validSorts = ['date_desc', 'name_asc', 'nisa_first', 'tokutei_first'];
             holdingsSortKey = validSorts.includes(key) ? key : 'name_asc';
             holdingsSortUpdatedAt = Date.now();
             try {
@@ -1425,12 +1419,10 @@
 
         function updateHoldingsSortLabel() {
             const labels = {
-                date_desc: '新しい順',
-                date_asc: '古い順',
+                date_desc: '登録順',
                 name_asc: '銘柄順',
-                total_desc: '取得総額が多い順',
-                total_asc: '取得総額が小さい順',
-                shares_desc: '株数が多い順'
+                nisa_first: 'NISAまとめて',
+                tokutei_first: '特定まとめて'
             };
             const labelEl = document.getElementById('holdings-sort-label');
             if (labelEl) labelEl.textContent = labels[holdingsSortKey] || '銘柄順';
@@ -1607,25 +1599,26 @@
             });
 
             list.sort((a, b) => {
-                const dateA = String(a.latestBuyDate || a.firstBuyDate || '');
-                const dateB = String(b.latestBuyDate || b.firstBuyDate || '');
-                const totalA = (Number(a.avgPrice) || 0) * (Number(a.shares) || 0);
-                const totalB = (Number(b.avgPrice) || 0) * (Number(b.shares) || 0);
+                // 登録日は最初の取得日（firstBuyDate）を基準にする
+                const dateA = String(a.firstBuyDate || a.latestBuyDate || '');
+                const dateB = String(b.firstBuyDate || b.latestBuyDate || '');
+                const symbolCompare = String(a.symbol || '').localeCompare(String(b.symbol || ''), 'ja');
+                const accountRankA = a.account === 'NISA' ? 0 : 1;
+                const accountRankB = b.account === 'NISA' ? 0 : 1;
                 switch (holdingsSortKey) {
-                    case 'date_asc': return dateA.localeCompare(dateB);
-                    case 'name_asc': {
-                        // 銘柄名を先に比較し、同じ銘柄の中では NISA → 特定 の順にする
-                        const nameCompare = String(a.symbol || '').localeCompare(String(b.symbol || ''), 'ja');
-                        if (nameCompare !== 0) return nameCompare;
-                        const accountRankA = a.account === 'NISA' ? 0 : 1;
-                        const accountRankB = b.account === 'NISA' ? 0 : 1;
-                        return accountRankA - accountRankB;
-                    }
-                    case 'total_desc': return totalB - totalA;
-                    case 'total_asc': return totalA - totalB;
-                    case 'shares_desc': return (Number(b.shares) || 0) - (Number(a.shares) || 0);
+                    case 'name_asc':
+                        // 銘柄名を先に比較し、同じ銘柄の中では NISA → 特定
+                        return symbolCompare || (accountRankA - accountRankB);
+                    case 'nisa_first':
+                        // 口座種類を先にまとめ、その中は銘柄順
+                        return (accountRankA - accountRankB) || symbolCompare;
+                    case 'tokutei_first':
+                        // 特定を先にまとめ、その中は銘柄順
+                        return (accountRankB - accountRankA) || symbolCompare;
                     case 'date_desc':
-                    default: return dateB.localeCompare(dateA);
+                    default:
+                        // 登録順は新しい登録（最初の取得日）を上に表示
+                        return dateB.localeCompare(dateA) || symbolCompare;
                 }
             });
 

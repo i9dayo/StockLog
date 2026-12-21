@@ -1563,32 +1563,44 @@
 
         function computeRealizedSellProfit() {
             const groups = {};
-            const sorted = [...executions].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+            const sorted = [...executions].sort((a, b) => {
+                const dateCmp = String(a.date || '').localeCompare(String(b.date || ''));
+                if (dateCmp !== 0) return dateCmp;
+                // 同日約定は買いを先に処理して取得単価を確定させる
+                if (a.side === b.side) return 0;
+                return a.side === 'BUY' ? -1 : 1;
+            });
             let grossProfit = 0;
             let netProfit = 0;
+            let sellGrossTotal = 0;
+            let sellNetTotal = 0;
 
             sorted.forEach(ex => {
                 const key = `${ex.symbol || ''}__${ex.account || 'TOKUTEI'}`;
                 if (!groups[key]) groups[key] = { shares: 0, totalCost: 0 };
                 const g = groups[key];
                 const s = Number(ex.shares) || 0;
-                const p = Number(ex.price) || 0;
+                const p = roundPrice1(ex.price);
                 if (ex.side === 'BUY') {
                     g.totalCost += p * s;
                     g.shares += s;
                 } else if (ex.side === 'SELL') {
                     const avg = g.shares > 0 ? g.totalCost / g.shares : 0;
                     const costBasis = avg * s;
-                    const profit = (p * s) - costBasis;
+                    const proceeds = p * s;
+                    const profit = proceeds - costBasis;
                     grossProfit += profit;
                     const isTaxable = (ex.account || 'TOKUTEI') !== 'NISA';
-                    netProfit += (isTaxable && profit > 0) ? profit * (1 - TAX_RATE) : profit;
+                    const tax = (isTaxable && profit > 0) ? profit * TAX_RATE : 0;
+                    netProfit += profit - tax;
+                    sellGrossTotal += proceeds;
+                    sellNetTotal += proceeds - tax;
                     const sellShares = Math.min(g.shares, s);
                     g.totalCost = Math.max(0, g.totalCost - avg * sellShares);
                     g.shares = Math.max(0, g.shares - sellShares);
                 }
             });
-            return { grossProfit, netProfit };
+            return { grossProfit, netProfit, sellGrossTotal, sellNetTotal };
         }
 
         function computeDividendTotals() {
@@ -1605,7 +1617,7 @@
 
         function renderAll() {
             renderHoldings();
-            const totalHolding = holdings.reduce((sum, h) => sum + (Number(h.avgPrice) || 0) * (Number(h.shares) || 0), 0);
+            const totalHolding = holdings.reduce((sum, h) => sum + roundPrice1(h.avgPrice) * (Number(h.shares) || 0), 0);
             const holdingCountEl = document.getElementById('summary-holding-total');
             if (holdingCountEl) holdingCountEl.textContent = `¥${Math.round(totalHolding).toLocaleString('ja-JP')}`;
             const holdingSubEl = document.getElementById('summary-holding-count');
@@ -1613,14 +1625,14 @@
             const badgeHoldings = document.getElementById('badge-holdings');
             if (badgeHoldings) badgeHoldings.textContent = String(holdings.length);
 
-            const { grossProfit, netProfit } = computeRealizedSellProfit();
+            const { grossProfit, netProfit, sellGrossTotal, sellNetTotal } = computeRealizedSellProfit();
             const divTotals = computeDividendTotals();
             const totalNet = netProfit + divTotals.net;
 
             const netEl = document.getElementById('summary-net-profit');
             if (netEl) netEl.textContent = `¥${Math.round(netProfit).toLocaleString('ja-JP')}`;
             const grossEl = document.getElementById('summary-gross-profit');
-            if (grossEl) grossEl.textContent = `税引前: ¥${Math.round(grossProfit).toLocaleString('ja-JP')}`;
+            if (grossEl) grossEl.textContent = `税引前損益: ¥${Math.round(grossProfit).toLocaleString('ja-JP')} / 売却額: ¥${Math.round(sellGrossTotal).toLocaleString('ja-JP')}`;
             const divNetEl = document.getElementById('summary-dividend-net');
             if (divNetEl) divNetEl.textContent = `¥${Math.round(divTotals.net).toLocaleString('ja-JP')}`;
             const divGrossEl = document.getElementById('summary-dividend-gross');
@@ -1658,7 +1670,17 @@
                     sellEmptyEl.classList.remove('hidden');
                 } else {
                     sellEmptyEl.classList.add('hidden');
-                    sellListEl.innerHTML = sortedSells.map(ex => {
+                    const sellSummaryBanner = `
+                        <div class="bg-rose-50/80 border border-rose-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-bold text-rose-800">売却約定合算（${sortedSells.length}件）</span>
+                            <div class="flex items-center gap-3 tabular-nums">
+                                <span class="text-slate-600">売却額: <strong>¥${Math.round(sellGrossTotal).toLocaleString('ja-JP')}</strong></span>
+                                <span class="text-rose-700">税引後損益: <strong>¥${Math.round(netProfit).toLocaleString('ja-JP')}</strong></span>
+                                <span class="text-slate-500">手取り目安: ¥${Math.round(sellNetTotal).toLocaleString('ja-JP')}</span>
+                            </div>
+                        </div>
+                    `;
+                    sellListEl.innerHTML = sellSummaryBanner + sortedSells.map(ex => {
                         const total = Math.round(roundPrice1(ex.price) * (Number(ex.shares) || 0));
                         return `
                             <button type="button" onclick="openExecutionEditModal('${ex.id}')" class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3 text-left transition">
@@ -2156,7 +2178,12 @@
             const item = holdings[idx];
             const list = executions
                 .filter(ex => ex.holdingId === holdingId || (ex.symbol === item.symbol && ex.account === item.account))
-                .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+                .sort((a, b) => {
+                    const dateCmp = String(a.date || '').localeCompare(String(b.date || ''));
+                    if (dateCmp !== 0) return dateCmp;
+                    if (a.side === b.side) return 0;
+                    return a.side === 'BUY' ? -1 : 1;
+                });
 
             let shares = 0;
             let totalCost = 0;
@@ -2165,7 +2192,7 @@
 
             list.forEach(ex => {
                 const s = Number(ex.shares) || 0;
-                const p = Number(ex.price) || 0;
+                const p = roundPrice1(ex.price);
                 if (ex.side === 'BUY') {
                     if (!firstBuyDate) firstBuyDate = ex.date || '';
                     latestBuyDate = ex.date || latestBuyDate;

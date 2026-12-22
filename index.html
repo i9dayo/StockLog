@@ -203,15 +203,11 @@
                 <div class="px-4 py-3 border-b border-slate-100 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
-                            <div id="executions-header-title" class="text-xs font-bold text-slate-700">履歴一覧（買い・売り・配当・分割）</div>
+                            <div class="text-xs font-bold text-slate-700">履歴一覧（買い・売り・配当・分割）</div>
                             <div class="text-[11px] text-slate-400">
                                 件数: <span id="executions-count-inline" class="font-bold text-slate-600 tabular-nums">0</span>
                             </div>
                         </div>
-                        <!-- 配当金の記録タブ表示時のみ表示（履歴タブでは非表示） -->
-                        <button type="button" id="executions-dividend-btn" onclick="openDividendModal()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0">
-                            + 配当金を登録
-                        </button>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                         <div class="relative flex-grow">
@@ -2142,8 +2138,6 @@
             const execEl = document.getElementById('view-executions');
             const divEl = document.getElementById('view-dividends');
             const simEl = document.getElementById('view-simulator');
-            const divBtnEl = document.getElementById('executions-dividend-btn');
-            const headerTitleEl = document.getElementById('executions-header-title');
             const activeTab = ['holdings', 'executions', 'dividends', 'simulator'].includes(tabName)
                 ? tabName
                 : 'holdings';
@@ -2216,8 +2210,6 @@
             if (activeTab === 'executions') {
                 if (holdingsEl) holdingsEl.classList.add('hidden');
                 if (execEl) execEl.classList.remove('hidden');
-                if (divBtnEl) divBtnEl.classList.add('hidden');
-                if (headerTitleEl) headerTitleEl.textContent = '履歴一覧（買い・売り・配当・分割）';
                 const sideEl = document.getElementById('all-exec-filter-side');
                 if (sideEl) sideEl.value = 'ALL';
                 renderAllExecutionsList();

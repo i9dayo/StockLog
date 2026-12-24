@@ -276,11 +276,12 @@
                     <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                         <div class="relative flex-grow">
                             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="div-filter-symbol" oninput="renderDividendsView()" placeholder="銘柄名・コードで絞り込み" class="w-full border border-slate-200 bg-slate-50 rounded-lg pl-8 pr-8 py-1.5 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" id="div-filter-symbol" oninput="renderDividendsView()" placeholder="銘柄名・コードで絞り込み／新規登録" class="w-full border border-slate-200 bg-slate-50 rounded-lg pl-8 pr-8 py-1.5 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500">
                             <button type="button" id="div-filter-clear" onclick="clearDivSearch()" class="hidden text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2" title="クリア">
                                 <i class="fa-solid fa-xmark text-xs"></i>
                             </button>
                         </div>
+                        <div id="div-search-action" class="shrink-0 hidden"></div>
                         <div class="flex items-center gap-2 shrink-0">
                             <select id="div-filter-account" onchange="renderDividendsView()" class="flex-1 sm:flex-none border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500">
                                 <option value="ALL">全口座</option>
@@ -298,8 +299,8 @@
                 <div id="dividends-list" class="p-3 sm:p-4 space-y-2.5 bg-slate-50/60"></div>
                 <div id="dividends-empty" class="hidden py-12 text-center text-slate-400">
                     <i class="fa-solid fa-coins text-3xl mb-2 text-slate-300"></i>
-                    <p class="text-sm">まだ配当金の記録はありません。</p>
-                    <button type="button" onclick="openDividendModal()" class="mt-3 text-indigo-600 font-medium text-sm hover:underline">
+                    <p id="dividends-empty-text" class="text-sm">まだ配当金の記録はありません。</p>
+                    <button type="button" id="dividends-empty-btn" onclick="openDividendModal()" class="mt-3 text-indigo-600 font-medium text-sm hover:underline">
                         最初の配当金を登録する →
                     </button>
                 </div>
@@ -422,19 +423,39 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">口座区分</label>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="cursor-pointer">
-                            <input type="radio" name="div-account" value="TOKUTEI" checked class="peer sr-only">
+                            <input type="radio" name="div-account" value="TOKUTEI" checked onchange="calcDividendPreview()" class="peer sr-only">
                             <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-blue-500 peer-checked:bg-blue-50 text-center text-xs font-bold text-slate-700">特定口座（課税）</div>
                         </label>
                         <label class="cursor-pointer">
-                            <input type="radio" name="div-account" value="NISA" class="peer sr-only">
+                            <input type="radio" name="div-account" value="NISA" onchange="calcDividendPreview()" class="peer sr-only">
                             <div class="py-2 px-3 rounded-lg border border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center text-xs font-bold text-slate-700">NISA（非課税）</div>
                         </label>
                     </div>
                 </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">1株の単価（円）</label>
+                        <input type="number" id="div-unit-price" step="0.01" min="0" placeholder="例: 50" oninput="onDividendUnitOrSharesInput()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">枚数（株数）</label>
+                        <input type="number" id="div-shares" step="1" min="0" placeholder="例: 100" oninput="onDividendUnitOrSharesInput()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tabular-nums">
+                    </div>
+                </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">配当金（税引前・円）</label>
-                    <input type="number" id="div-gross" step="1" min="1" placeholder="5000" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-                    <p class="text-[11px] text-slate-400 mt-1 truncate">※特定口座は税率20.315%（1円未満切り捨て）で計算します。</p>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">配当金額（税引前・円）</label>
+                    <input type="number" id="div-gross" step="1" min="1" placeholder="5000" required oninput="calcDividendPreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tabular-nums">
+                    <p class="text-[11px] text-slate-400 mt-1 truncate">※単価×枚数で自動計算されます（直接入力も可能）。</p>
+                </div>
+                <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-3 text-xs space-y-1">
+                    <div class="flex justify-between items-center gap-2">
+                        <span class="text-slate-600 whitespace-nowrap">税引前 / 税金目安</span>
+                        <span id="div-preview-gross-tax" class="tabular-nums text-slate-700 whitespace-nowrap">¥0 / ¥0</span>
+                    </div>
+                    <div class="flex justify-between items-center gap-2">
+                        <span class="font-bold text-indigo-800 whitespace-nowrap">配当金額（税引後・手取り）</span>
+                        <span id="div-preview-net" class="text-base font-bold text-indigo-700 tabular-nums whitespace-nowrap">¥0</span>
+                    </div>
                 </div>
                 <div class="flex items-center justify-between pt-2 gap-2">
                     <button type="button" id="div-delete-btn" class="hidden px-4 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg">
@@ -1887,6 +1908,9 @@
         function renderDividendsView() {
             const listEl = document.getElementById('dividends-list');
             const emptyEl = document.getElementById('dividends-empty');
+            const emptyTextEl = document.getElementById('dividends-empty-text');
+            const emptyBtnEl = document.getElementById('dividends-empty-btn');
+            const searchActionEl = document.getElementById('div-search-action');
             const countEl = document.getElementById('div-view-count');
             const netTotalEl = document.getElementById('div-view-net-total');
             const grossTotalEl = document.getElementById('div-view-gross-total');
@@ -1898,8 +1922,21 @@
 
             if (!listEl || !emptyEl) return;
 
-            const q = String(searchInput?.value || '').trim().toLowerCase();
+            const rawQ = String(searchInput?.value || '').trim();
+            const q = rawQ.toLowerCase();
             if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+
+            if (searchActionEl) {
+                if (rawQ) {
+                    const safeQ = rawQ.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    const presetAcc = accFilter !== 'ALL' ? accFilter : 'TOKUTEI';
+                    searchActionEl.classList.remove('hidden');
+                    searchActionEl.innerHTML = `<button type="button" onclick="openDividendModal('${safeQ}', '${presetAcc}')" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition whitespace-nowrap shadow-sm">+ 「${rawQ}」を配当登録</button>`;
+                } else {
+                    searchActionEl.classList.add('hidden');
+                    searchActionEl.innerHTML = '';
+                }
+            }
 
             const filtered = dividends.filter(d => {
                 const acc = d.account || 'TOKUTEI';
@@ -1933,6 +1970,19 @@
 
             if (filtered.length === 0) {
                 listEl.innerHTML = '';
+                if (emptyTextEl && emptyBtnEl) {
+                    if (rawQ) {
+                        const safeQ = rawQ.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        const presetAcc = accFilter !== 'ALL' ? accFilter : 'TOKUTEI';
+                        emptyTextEl.textContent = `「${rawQ}」の配当記録はありません。`;
+                        emptyBtnEl.textContent = `「${rawQ}」の配当金を登録する →`;
+                        emptyBtnEl.setAttribute('onclick', `openDividendModal('${safeQ}', '${presetAcc}')`);
+                    } else {
+                        emptyTextEl.textContent = 'まだ配当金の記録はありません。';
+                        emptyBtnEl.textContent = '最初の配当金を登録する →';
+                        emptyBtnEl.setAttribute('onclick', 'openDividendModal()');
+                    }
+                }
                 emptyEl.classList.remove('hidden');
                 return;
             }
@@ -2292,19 +2342,20 @@
             emptyEl.classList.add('hidden');
             list.forEach(item => {
                 const avg = ceilAvgPrice1(item.avgPrice);
-                const badge = item.account === 'NISA'
-                    ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded bg-emerald-100 text-emerald-700">NISA</span>'
-                    : '<span class="px-2 py-0.5 text-[11px] font-bold rounded bg-blue-100 text-blue-700">特定</span>';
+                const isNisa = String(item.account || '').toUpperCase() === 'NISA';
+                const badge = isNisa
+                    ? '<span class="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded bg-emerald-100 text-emerald-700 whitespace-nowrap shrink-0">NISA</span>'
+                    : '<span class="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded bg-blue-100 text-blue-700 whitespace-nowrap shrink-0">特定</span>';
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50 cursor-pointer transition';
                 tr.onclick = () => openHoldingDetailModal(item.id);
                 tr.innerHTML = `
-                    <td class="py-3 px-4 text-xs text-slate-600">${item.firstBuyDate || '-'}</td>
-                    <td class="py-3 px-4 font-bold text-slate-800">${item.symbol}</td>
-                    <td class="py-3 px-4">${badge}</td>
-                    <td class="py-3 px-4 text-right tabular-nums">¥${formatPrice1(avg)}</td>
-                    <td class="py-3 px-4 text-right font-bold tabular-nums">${Number(item.shares).toLocaleString('ja-JP')}株</td>
-                    <td class="py-3 px-4 text-right tabular-nums">¥${Math.round(avg * item.shares).toLocaleString('ja-JP')}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${item.firstBuyDate || '-'}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${item.symbol}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">${badge}</td>
+                    <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap">¥${formatPrice1(avg)}</td>
+                    <td class="py-3 px-4 text-right font-bold tabular-nums whitespace-nowrap">${Number(item.shares).toLocaleString('ja-JP')}株</td>
+                    <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap">¥${Math.round(avg * item.shares).toLocaleString('ja-JP')}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -2533,12 +2584,17 @@
             document.getElementById('div-submit-btn').textContent = '登録する';
             document.getElementById('div-date').value = getTodayStr();
             document.getElementById('div-symbol').value = presetSymbol || '';
+            const unitEl = document.getElementById('div-unit-price');
+            const sharesEl = document.getElementById('div-shares');
+            if (unitEl) unitEl.value = '';
+            if (sharesEl) sharesEl.value = '';
             document.getElementById('div-gross').value = '';
             document.querySelectorAll('input[name="div-account"]').forEach(r => {
                 r.checked = (r.value === (presetAccount || 'TOKUTEI'));
             });
             const delBtn = document.getElementById('div-delete-btn');
             if (delBtn) delBtn.classList.add('hidden');
+            calcDividendPreview();
             openModal('dividend-modal');
         }
 
@@ -2550,6 +2606,10 @@
             document.getElementById('div-submit-btn').textContent = '保存する';
             document.getElementById('div-date').value = d.date || getTodayStr();
             document.getElementById('div-symbol').value = d.symbol || '';
+            const unitEl = document.getElementById('div-unit-price');
+            const sharesEl = document.getElementById('div-shares');
+            if (unitEl) unitEl.value = (d.unitPrice !== undefined && d.unitPrice !== null && d.unitPrice !== '') ? d.unitPrice : '';
+            if (sharesEl) sharesEl.value = (d.shares !== undefined && d.shares !== null && d.shares !== '') ? d.shares : '';
             document.getElementById('div-gross').value = d.gross || '';
             document.querySelectorAll('input[name="div-account"]').forEach(r => {
                 r.checked = (r.value === (d.account || 'TOKUTEI'));
@@ -2572,7 +2632,30 @@
                     );
                 };
             }
+            calcDividendPreview();
             openModal('dividend-modal');
+        }
+
+        function onDividendUnitOrSharesInput() {
+            const unitPrice = parseFloat(document.getElementById('div-unit-price')?.value);
+            const shares = parseFloat(document.getElementById('div-shares')?.value);
+            const grossEl = document.getElementById('div-gross');
+            if (grossEl && !isNaN(unitPrice) && unitPrice > 0 && !isNaN(shares) && shares > 0) {
+                grossEl.value = Math.floor(unitPrice * shares);
+            }
+            calcDividendPreview();
+        }
+
+        function calcDividendPreview() {
+            const gross = parseFloat(document.getElementById('div-gross')?.value) || 0;
+            const account = document.querySelector('input[name="div-account"]:checked')?.value || 'TOKUTEI';
+            const isNisa = account === 'NISA';
+            const tax = isNisa ? 0 : calcSbiTax(gross);
+            const net = Math.max(0, gross - tax);
+            const grossTaxEl = document.getElementById('div-preview-gross-tax');
+            const netEl = document.getElementById('div-preview-net');
+            if (grossTaxEl) grossTaxEl.textContent = `¥${Math.round(gross).toLocaleString('ja-JP')} / ¥${Math.round(tax).toLocaleString('ja-JP')}`;
+            if (netEl) netEl.textContent = `¥${Math.round(net).toLocaleString('ja-JP')}`;
         }
 
         function handleDividendSubmit(e) {
@@ -2581,6 +2664,10 @@
             const date = document.getElementById('div-date').value;
             const symbol = document.getElementById('div-symbol').value.trim();
             const account = document.querySelector('input[name="div-account"]:checked')?.value || 'TOKUTEI';
+            const unitPriceRaw = document.getElementById('div-unit-price')?.value;
+            const sharesRaw = document.getElementById('div-shares')?.value;
+            const unitPrice = unitPriceRaw !== '' && !isNaN(parseFloat(unitPriceRaw)) ? parseFloat(unitPriceRaw) : '';
+            const shares = sharesRaw !== '' && !isNaN(parseInt(sharesRaw, 10)) ? parseInt(sharesRaw, 10) : '';
             const gross = parseFloat(document.getElementById('div-gross').value);
 
             if (!date || !symbol || isNaN(gross) || gross <= 0) {
@@ -2591,7 +2678,7 @@
             if (editId) {
                 const idx = dividends.findIndex(x => x.id === editId);
                 if (idx !== -1) {
-                    dividends[idx] = { ...dividends[idx], date, symbol, account, gross };
+                    dividends[idx] = { ...dividends[idx], date, symbol, account, unitPrice, shares, gross };
                 }
                 showToast(`${symbol} の配当金を更新しました`);
             } else {
@@ -2600,6 +2687,8 @@
                     date,
                     symbol,
                     account,
+                    unitPrice,
+                    shares,
                     gross
                 });
                 showToast(`${symbol} の配当金を登録しました`);

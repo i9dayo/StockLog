@@ -177,8 +177,7 @@
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 whitespace-nowrap">
                                 <th class="py-3 px-4">買い日付<span class="block text-[10px] font-normal text-slate-400">初回/最新</span></th>
-                                <th class="py-3 px-4 min-w-[140px]">銘柄</th>
-                                <th class="py-3 px-4">口座</th>
+                                <th class="py-3 px-4 min-w-[160px]">銘柄</th>
                                 <th class="py-3 px-4 text-right">平均買値</th>
                                 <th class="py-3 px-4 text-right">保有株数</th>
                                 <th class="py-3 px-4 text-right">取得総額</th>
@@ -1905,6 +1904,34 @@
             renderDividendsView();
         }
 
+        function getOneYearAgoStr() {
+            const d = new Date();
+            d.setFullYear(d.getFullYear() - 1);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function getEligibleDividendSymbols() {
+            const cutoff = getOneYearAgoStr();
+            const map = new Map();
+            holdings.forEach(h => {
+                const sym = String(h.symbol || '').trim();
+                if (sym && !map.has(sym)) {
+                    map.set(sym, { symbol: sym, account: h.account || 'TOKUTEI' });
+                }
+            });
+            executions.forEach(ex => {
+                const sym = String(ex.symbol || '').trim();
+                const dt = String(ex.date || '');
+                if (sym && dt >= cutoff && !map.has(sym)) {
+                    map.set(sym, { symbol: sym, account: ex.account || 'TOKUTEI' });
+                }
+            });
+            return Array.from(map.values());
+        }
+
         function renderDividendsView() {
             const listEl = document.getElementById('dividends-list');
             const emptyEl = document.getElementById('dividends-empty');
@@ -1926,12 +1953,19 @@
             const q = rawQ.toLowerCase();
             if (clearBtn) clearBtn.classList.toggle('hidden', !q);
 
+            const eligibleList = getEligibleDividendSymbols();
             if (searchActionEl) {
                 if (rawQ) {
-                    const safeQ = rawQ.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                    const presetAcc = accFilter !== 'ALL' ? accFilter : 'TOKUTEI';
-                    searchActionEl.classList.remove('hidden');
-                    searchActionEl.innerHTML = `<button type="button" onclick="openDividendModal('${safeQ}', '${presetAcc}')" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition whitespace-nowrap shadow-sm">+ 「${rawQ}」を配当登録</button>`;
+                    const matchedItem = eligibleList.find(item => item.symbol.toLowerCase().includes(q));
+                    if (matchedItem) {
+                        const safeSymbol = String(matchedItem.symbol || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        const presetAcc = matchedItem.account || (accFilter !== 'ALL' ? accFilter : 'TOKUTEI');
+                        searchActionEl.classList.remove('hidden');
+                        searchActionEl.innerHTML = `<button type="button" onclick="openDividendModal('${safeSymbol}', '${presetAcc}')" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition whitespace-nowrap shadow-sm">+ 「${matchedItem.symbol}」を配当登録</button>`;
+                    } else {
+                        searchActionEl.classList.add('hidden');
+                        searchActionEl.innerHTML = '';
+                    }
                 } else {
                     searchActionEl.classList.add('hidden');
                     searchActionEl.innerHTML = '';
@@ -1972,15 +2006,23 @@
                 listEl.innerHTML = '';
                 if (emptyTextEl && emptyBtnEl) {
                     if (rawQ) {
-                        const safeQ = rawQ.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                        const presetAcc = accFilter !== 'ALL' ? accFilter : 'TOKUTEI';
-                        emptyTextEl.textContent = `「${rawQ}」の配当記録はありません。`;
-                        emptyBtnEl.textContent = `「${rawQ}」の配当金を登録する →`;
-                        emptyBtnEl.setAttribute('onclick', `openDividendModal('${safeQ}', '${presetAcc}')`);
+                        const matchedItem = eligibleList.find(item => item.symbol.toLowerCase().includes(q));
+                        if (matchedItem) {
+                            const safeSymbol = String(matchedItem.symbol || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                            const presetAcc = matchedItem.account || (accFilter !== 'ALL' ? accFilter : 'TOKUTEI');
+                            emptyTextEl.textContent = `「${rawQ}」の配当記録はありません。`;
+                            emptyBtnEl.textContent = `「${matchedItem.symbol}」の配当金を登録する →`;
+                            emptyBtnEl.setAttribute('onclick', `openDividendModal('${safeSymbol}', '${presetAcc}')`);
+                            emptyBtnEl.classList.remove('hidden');
+                        } else {
+                            emptyTextEl.textContent = `「${rawQ}」は保有中または過去1年以内に保有していた銘柄に見つかりません。`;
+                            emptyBtnEl.classList.add('hidden');
+                        }
                     } else {
                         emptyTextEl.textContent = 'まだ配当金の記録はありません。';
                         emptyBtnEl.textContent = '最初の配当金を登録する →';
                         emptyBtnEl.setAttribute('onclick', 'openDividendModal()');
+                        emptyBtnEl.classList.remove('hidden');
                     }
                 }
                 emptyEl.classList.remove('hidden');
@@ -2253,6 +2295,8 @@
                 if (holdingsEl) holdingsEl.classList.add('hidden');
                 if (execEl) execEl.classList.add('hidden');
                 if (divEl) divEl.classList.remove('hidden');
+                const divSearchEl = document.getElementById('div-filter-symbol');
+                if (divSearchEl) divSearchEl.value = '';
                 renderDividendsView();
                 return;
             }
@@ -2267,6 +2311,12 @@
             }
             if (holdingsEl) holdingsEl.classList.remove('hidden');
             if (execEl) execEl.classList.add('hidden');
+            const holdingsSearchEl = document.getElementById('holdings-search-input');
+            const holdingsClearEl = document.getElementById('holdings-search-clear');
+            if (holdingsSearchEl) holdingsSearchEl.value = '';
+            if (holdingsClearEl) holdingsClearEl.classList.add('hidden');
+            holdingsSearchQuery = '';
+            renderHoldings();
         }
 
         function clearReverseSellTool() {
@@ -2344,18 +2394,29 @@
                 const avg = ceilAvgPrice1(item.avgPrice);
                 const isNisa = String(item.account || '').toUpperCase() === 'NISA';
                 const badge = isNisa
-                    ? '<span class="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded bg-emerald-100 text-emerald-700 whitespace-nowrap shrink-0">NISA</span>'
-                    : '<span class="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded bg-blue-100 text-blue-700 whitespace-nowrap shrink-0">特定</span>';
+                    ? '<span class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-700 whitespace-nowrap shrink-0">NISA</span>'
+                    : '<span class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-blue-700 whitespace-nowrap shrink-0">特定</span>';
+                const parsed = splitSymbolAndCode(item.symbol);
+                const codeHtml = parsed.code
+                    ? `<span class="text-[11px] font-medium text-slate-500 tabular-nums">${parsed.code}</span>`
+                    : '';
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50 cursor-pointer transition';
                 tr.onclick = () => openHoldingDetailModal(item.id);
                 tr.innerHTML = `
-                    <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${item.firstBuyDate || '-'}</td>
-                    <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${item.symbol}</td>
-                    <td class="py-3 px-4 whitespace-nowrap">${badge}</td>
-                    <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap">¥${formatPrice1(avg)}</td>
-                    <td class="py-3 px-4 text-right font-bold tabular-nums whitespace-nowrap">${Number(item.shares).toLocaleString('ja-JP')}株</td>
-                    <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap">¥${Math.round(avg * item.shares).toLocaleString('ja-JP')}</td>
+                    <td class="py-2.5 px-4 text-xs text-slate-600 whitespace-nowrap align-middle">${item.firstBuyDate || '-'}</td>
+                    <td class="py-2.5 px-4 whitespace-nowrap align-middle">
+                        <div class="flex flex-col gap-0.5">
+                            <div class="flex items-center gap-1.5">
+                                ${badge}
+                                ${codeHtml}
+                            </div>
+                            <span class="font-bold text-slate-800 text-sm">${parsed.name}</span>
+                        </div>
+                    </td>
+                    <td class="py-2.5 px-4 text-right tabular-nums whitespace-nowrap align-middle">¥${formatPrice1(avg)}</td>
+                    <td class="py-2.5 px-4 text-right font-bold tabular-nums whitespace-nowrap align-middle">${Number(item.shares).toLocaleString('ja-JP')}株</td>
+                    <td class="py-2.5 px-4 text-right tabular-nums whitespace-nowrap align-middle">¥${Math.round(avg * item.shares).toLocaleString('ja-JP')}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -2675,6 +2736,15 @@
                 return;
             }
 
+            if (!editId) {
+                const eligibleList = getEligibleDividendSymbols();
+                const isEligible = eligibleList.some(item => item.symbol === symbol);
+                if (!isEligible) {
+                    showToast('保有中または過去1年以内に保有していた銘柄のみ登録できます');
+                    return;
+                }
+            }
+
             if (editId) {
                 const idx = dividends.findIndex(x => x.id === editId);
                 if (idx !== -1) {
@@ -2696,6 +2766,8 @@
 
             saveData();
             closeModal('dividend-modal');
+            const divSearchEl = document.getElementById('div-filter-symbol');
+            if (divSearchEl) divSearchEl.value = '';
             switchTab('dividends');
             renderAll();
         }

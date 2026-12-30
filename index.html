@@ -777,20 +777,10 @@
                     </div>
                 </div>
 
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <label for="firebase-config-input" class="text-xs font-bold text-slate-700">Firebase設定（firebaseConfig の内容）</label>
-                        <button type="button" onclick="resetFirebaseConfigToDefault()" class="text-[11px] font-bold text-rose-600 hover:underline">設定解除</button>
-                    </div>
-                    <textarea id="firebase-config-input" rows="4" spellcheck="false" class="w-full font-mono text-[11px] bg-white border border-slate-300 rounded-lg p-2 text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="saveFirebaseConfigFromUI()" class="py-2 px-3 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg whitespace-nowrap">
-                            設定を保存して接続
-                        </button>
-                        <button type="button" onclick="pullFromCloudNow()" class="py-2 px-3 text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg whitespace-nowrap">
-                            <i class="fa-solid fa-cloud-arrow-down text-sky-600 mr-1"></i> クラウドから最新読込
-                        </button>
-                    </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <button type="button" onclick="pullFromCloudNow()" class="w-full py-2 px-3 text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg whitespace-nowrap">
+                        <i class="fa-solid fa-cloud-arrow-down text-sky-600 mr-1"></i> クラウドから最新読込
+                    </button>
                 </div>
             </div>
         </div>
@@ -851,8 +841,6 @@
         import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-        const CUSTOM_CONFIG_KEY = 'stocklog_fb_config_v1';
-        const LEGACY_CONFIG_KEY = 'stocklog_custom_firebase_config_v1';
         const UPDATED_AT_KEY = 'stocklog_updated_at_v1';
 
         const DEFAULT_FIREBASE_CONFIG = {
@@ -878,24 +866,8 @@
                 : `接続元: ${origin}（Googleログインには https:// のURLが必要です）`;
         }
 
-        function getActiveFirebaseConfig() {
-            try {
-                const raw = localStorage.getItem(CUSTOM_CONFIG_KEY) ?? localStorage.getItem(LEGACY_CONFIG_KEY);
-                if (raw !== null) {
-                    if (raw.trim() === '') return null;
-                    const parsed = JSON.parse(raw);
-                    if (parsed && parsed.apiKey && parsed.projectId) return parsed;
-                }
-            } catch (e) {}
-            return { ...DEFAULT_FIREBASE_CONFIG };
-        }
-
         function syncConfigTextarea() {
             renderOriginHint();
-            const ta = document.getElementById('firebase-config-input');
-            if (!ta) return;
-            const active = getActiveFirebaseConfig();
-            ta.value = active ? JSON.stringify(active, null, 2) : '';
         }
         window.syncConfigTextarea = syncConfigTextarea;
 
@@ -1048,7 +1020,7 @@
             try {
                 if (!auth) await initFirebaseServices();
                 if (!auth) {
-                    showToast('Firebase設定が空です。設定を保存して接続してください');
+                    showToast('Firebaseの初期化に失敗しました');
                     return;
                 }
                 setHeaderSyncBadge('ログイン中...', 'fa-solid fa-spinner fa-spin', 'bg-blue-100 text-blue-700 border-blue-200');
@@ -1205,47 +1177,6 @@
             }, 300);
         };
 
-        window.saveFirebaseConfigFromUI = async function() {
-            const ta = document.getElementById('firebase-config-input');
-            if (!ta) return;
-            const trimmed = ta.value.trim();
-            if (!trimmed) {
-                await window.resetFirebaseConfigToDefault();
-                return;
-            }
-            try {
-                const parsed = JSON.parse(trimmed);
-                if (!parsed || typeof parsed !== 'object' || !parsed.apiKey || !parsed.projectId) {
-                    showToast('apiKey と projectId を含む正しいJSON形式で入力してください');
-                    return;
-                }
-                const formatted = JSON.stringify(parsed, null, 2);
-                localStorage.setItem(CUSTOM_CONFIG_KEY, formatted);
-                localStorage.setItem(LEGACY_CONFIG_KEY, formatted);
-                await initFirebaseServices();
-                showToast('Firebase設定を保存して再接続しました');
-            } catch (e) {
-                console.error('Firebase設定JSON解析エラー:', e);
-                showToast('JSONの形式が正しくありません');
-            }
-        };
-
-        window.resetFirebaseConfigToDefault = async function() {
-            localStorage.setItem(CUSTOM_CONFIG_KEY, '');
-            localStorage.setItem(LEGACY_CONFIG_KEY, '');
-            const ta = document.getElementById('firebase-config-input');
-            if (ta) ta.value = '';
-            if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
-            if (unsubscribeAuth) { unsubscribeAuth(); unsubscribeAuth = null; }
-            for (const existingApp of getApps()) {
-                try { await deleteApp(existingApp); } catch (e) {}
-            }
-            app = null; db = null; auth = null; currentUser = null;
-            updateAccountUI(null);
-            setHeaderSyncBadge('未設定', 'fa-brands fa-google text-slate-400', 'bg-slate-800 text-slate-300 border-slate-700');
-            showToast('Firebase設定を解除しました');
-        };
-
         async function initFirebaseServices() {
             if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
             if (unsubscribeAuth) { unsubscribeAuth(); unsubscribeAuth = null; }
@@ -1253,15 +1184,7 @@
                 try { await deleteApp(existingApp); } catch (e) {}
             }
 
-            const cfg = getActiveFirebaseConfig();
-            if (!cfg) {
-                app = null; db = null; auth = null; currentUser = null;
-                updateAccountUI(null);
-                setHeaderSyncBadge('未設定', 'fa-brands fa-google text-slate-400', 'bg-slate-800 text-slate-300 border-slate-700');
-                return;
-            }
-
-            app = initializeApp(cfg);
+            app = initializeApp(DEFAULT_FIREBASE_CONFIG);
             db = getFirestore(app);
             auth = getAuth(app);
 
